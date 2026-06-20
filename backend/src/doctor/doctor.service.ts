@@ -1,0 +1,531 @@
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { PdfService } from '../pdf/pdf.service';
+import { Role } from '@prisma/client';
+
+@Injectable()
+export class DoctorService {
+  constructor(
+    private prisma: PrismaService,
+    private pdfService: PdfService
+  ) {}
+
+  private async getDoctorByUserId(tenantId: string, userId: string) {
+    const doctor = await this.prisma.doctor.findUnique({
+      where: { userId, tenantId },
+      include: { tenant: true }
+    });
+    if (!doctor) throw new NotFoundException('Doctor profile not found');
+    return doctor;
+  }
+  async getPatients(tenantId: string) {
+    return this.prisma.patient.findMany({
+      where: { tenantId },
+      include: { user: { select: { phone: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async createPatient(tenantId: string, data: { name: string; phone: string; dateOfBirth: Date; gender: string; address?: string; bloodGroup?: string }) {
+    const existingUser = await this.prisma.user.findUnique({ where: { phone: data.phone } });
+    if (existingUser) throw new BadRequestException('Phone number already in use');
+
+    return this.prisma.$transaction(async (prisma) => {
+      const user = await prisma.user.create({
+        data: { tenantId, phone: data.phone, role: Role.PATIENT, isActive: true },
+      });
+
+      return prisma.patient.create({
+        data: {
+          tenantId,
+          userId: user.id,
+          name: data.name,
+          phone: data.phone,
+          dob: new Date(data.dateOfBirth),
+          gender: data.gender,
+        },
+      });
+    });
+  }
+
+  async getTodaysAppointments(tenantId: string, userId: string) {
+    const doctor = await this.getDoctorByUserId(tenantId, userId);
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    return this.prisma.appointment.findMany({
+      where: {
+        tenantId,
+        doctorId: doctor.id,
+        date: { gte: today, lt: new Date(today.getTime() + 24 * 60 * 60 * 1000) },
+      },
+      include: {
+        patient: true,
+        vitals: true,
+      },
+      orderBy: { date: 'asc' }
+    });
+  }
+
+  async createWalkinAppointment(tenantId: string, userId: string, patientId: string) {
+    const doctor = await this.getDoctorByUserId(tenantId, userId);
+
+    const existingAppointment = await this.prisma.appointment.findFirst({
+      where: {
+        tenantId,
+        patientId,
+        doctorId: doctor.id,
+        status: 'IN_CONSULTATION',
+      },
+      orderBy: {
+        date: 'desc'
+      }
+    });
+
+    if (existingAppointment) {
+      return existingAppointment;
+    }
+
+    const appointment = await this.prisma.appointment.create({
+      data: {
+        tenantId,
+        patientId,
+        doctorId: doctor.id,
+        date: new Date(),
+        reason: 'Direct Walk-in Consultation',
+        status: 'IN_CONSULTATION',
+      }
+    });
+    
+    return appointment;
+  }
+
+  async getAppointmentDetails(tenantId: string, appointmentId: string) {
+    const appointment = await this.prisma.appointment.findUnique({
+      where: { id: appointmentId, tenantId },
+      include: { 
+        patient: true, 
+        vitals: true, 
+        prescription: {
+          include: { medicines: true, tests: true }
+        }, 
+        doctor: true 
+      },
+    });
+    if (!appointment) throw new NotFoundException('Appointment not found');
+    return appointment;
+  }
+
+  async deleteAppointment(tenantId: string, userId: string, appointmentId: string) {
+    const doctor = await this.getDoctorByUserId(tenantId, userId);
+
+    const appointment = await this.prisma.appointment.findUnique({
+      where: { id: appointmentId, tenantId, doctorId: doctor.id },
+      include: { prescription: true, vitals: true }
+    });
+
+    if (!appointment) throw new NotFoundException('Appointment not found');
+
+    return this.prisma.$transaction(async (prisma) => {
+      if (appointment.prescription) {
+        await prisma.prescriptionMedicine.deleteMany({ where: { prescriptionId: appointment.prescription.id } });
+        await prisma.prescriptionTest.deleteMany({ where: { prescriptionId: appointment.prescription.id } });
+        await prisma.prescription.delete({ where: { id: appointment.prescription.id } });
+      }
+      if (appointment.vitals) {
+        await prisma.vitals.delete({ where: { appointmentId } });
+      }
+      return prisma.appointment.delete({ where: { id: appointmentId } });
+    });
+  }
+
+  async reopenAppointment(tenantId: string, userId: string, appointmentId: string) {
+    const doctor = await this.getDoctorByUserId(tenantId, userId);
+    
+    return this.prisma.appointment.update({
+      where: { id: appointmentId, tenantId, doctorId: doctor.id },
+      data: { status: 'IN_CONSULTATION' }
+    });
+  }
+
+  async getPatientHistory(tenantId: string, userId: string, patientId: string) {
+    await this.getDoctorByUserId(tenantId, userId); // Ensure doctor exists
+    
+    return this.prisma.appointment.findMany({
+      where: { 
+        tenantId, 
+        patientId, 
+        status: { in: ['COMPLETED', 'IN_CONSULTATION'] }
+      },
+      include: {
+        vitals: true,
+        prescription: {
+          include: { medicines: true, tests: true }
+        },
+        doctor: { select: { name: true, specialization: true } }
+      },
+      orderBy: { date: 'desc' }
+    });
+  }
+
+  async createPrescription(tenantId: string, userId: string, appointmentId: string, data: any) {
+    console.log('--- createPrescription Payload ---', JSON.stringify(data, null, 2));
+    const doctor = await this.getDoctorByUserId(tenantId, userId);
+    
+    const appointment = await this.prisma.appointment.findUnique({
+      where: { id: appointmentId, tenantId },
+      include: { patient: true }
+    });
+
+    if (!appointment) throw new NotFoundException('Appointment not found');
+
+    return this.prisma.$transaction(async (prisma) => {
+      // Update Appointment with visit details and COMPLETED status
+      await prisma.appointment.update({
+        where: { id: appointmentId },
+        data: {
+          opdNumber: data.opdNumber,
+          consultationType: data.consultationType,
+          status: 'COMPLETED'
+        }
+      });
+
+      // Add Vitals
+      if (data.vitals) {
+        await prisma.vitals.upsert({
+          where: { appointmentId },
+          create: {
+            tenantId,
+            patientId: appointment.patientId,
+            appointmentId,
+            bloodPressure: data.vitals.bloodPressure,
+            pulseRate: data.vitals.pulseRate ? parseInt(data.vitals.pulseRate) : null,
+            temperature: data.vitals.temperature ? parseFloat(data.vitals.temperature) : null,
+            weight: data.vitals.weight ? parseFloat(data.vitals.weight) : null,
+            spo2: data.vitals.spo2 ? parseFloat(data.vitals.spo2) : null,
+            sugarLevel: data.vitals.sugarLevel,
+            respiratoryRate: data.vitals.respiratoryRate ? parseInt(data.vitals.respiratoryRate) : null,
+          },
+          update: {
+            bloodPressure: data.vitals.bloodPressure,
+            pulseRate: data.vitals.pulseRate ? parseInt(data.vitals.pulseRate) : null,
+            temperature: data.vitals.temperature ? parseFloat(data.vitals.temperature) : null,
+            weight: data.vitals.weight ? parseFloat(data.vitals.weight) : null,
+            spo2: data.vitals.spo2 ? parseFloat(data.vitals.spo2) : null,
+            sugarLevel: data.vitals.sugarLevel,
+            respiratoryRate: data.vitals.respiratoryRate ? parseInt(data.vitals.respiratoryRate) : null,
+          }
+        });
+      }
+
+      // Upsert Prescription
+      let prescription = await prisma.prescription.findUnique({ where: { appointmentId } });
+      const routedPharmaciesData = data.routedPharmacyTenantIds?.map((id: string) => ({ id })) || [];
+      const routedLabsData = data.routedLabTenantIds?.map((id: string) => ({ id })) || [];
+
+      const prescriptionData = {
+        tenantId,
+        appointmentId,
+        doctorId: doctor.id,
+        patientId: appointment.patientId,
+        prescriptionNumber: prescription ? prescription.prescriptionNumber : `PR-${Date.now()}`,
+        chiefComplaints: data.chiefComplaints || null,
+        diagnosisNotes: data.diagnosis || null,
+        clinicalNotes: data.notes || null,
+        advice: data.advice || null,
+        followUpDate: data.followUpDate ? new Date(data.followUpDate) : null,
+      };
+
+      if (prescription) {
+        prescription = await prisma.prescription.update({
+          where: { appointmentId },
+          data: {
+            ...prescriptionData,
+            routedPharmacies: { set: routedPharmaciesData },
+            routedLabs: { set: routedLabsData }
+          }
+        });
+        await prisma.prescriptionMedicine.deleteMany({ where: { prescriptionId: prescription.id } });
+        await prisma.prescriptionTest.deleteMany({ where: { prescriptionId: prescription.id } });
+      } else {
+        prescription = await prisma.prescription.create({
+          data: {
+            ...prescriptionData,
+            routedPharmacies: { connect: routedPharmaciesData },
+            routedLabs: { connect: routedLabsData }
+          }
+        });
+      }
+
+      // Add medicines
+      if (data.medicines && data.medicines.length > 0) {
+        await prisma.prescriptionMedicine.createMany({
+          data: data.medicines.map((m: any) => ({
+            prescriptionId: prescription!.id,
+            medicineName: m.name,
+            strength: m.strength,
+            dosage: m.dosage,
+            route: m.route,
+            timing: m.timing,
+            duration: m.duration,
+            notes: m.notes,
+          }))
+        });
+      }
+
+      // Add tests
+      if (data.tests && data.tests.length > 0) {
+        await prisma.prescriptionTest.createMany({
+          data: data.tests.map((t: any) => ({
+            prescriptionId: prescription!.id,
+            testName: t.name,
+            notes: t.notes,
+          }))
+        });
+      }
+
+      // Mark appointment as COMPLETED
+      await prisma.appointment.update({
+        where: { id: appointmentId },
+        data: { status: 'COMPLETED' }
+      });
+
+      return prescription;
+    });
+  }
+
+  async upsertPrescriptionDraft(tenantId: string, userId: string, appointmentId: string, data: any) {
+    const doctor = await this.getDoctorByUserId(tenantId, userId);
+    
+    const appointment = await this.prisma.appointment.findUnique({
+      where: { id: appointmentId, tenantId },
+      include: { patient: true }
+    });
+
+    if (!appointment) throw new NotFoundException('Appointment not found');
+
+    return this.prisma.$transaction(async (prisma) => {
+      // Update Appointment with visit details, change status to IN_CONSULTATION if it is SCHEDULED
+      await prisma.appointment.update({
+        where: { id: appointmentId },
+        data: {
+          opdNumber: data.opdNumber || null,
+          consultationType: data.consultationType || null,
+          status: appointment.status === 'SCHEDULED' ? 'IN_CONSULTATION' : appointment.status,
+        }
+      });
+
+      // Add Vitals
+      if (data.vitals) {
+        await prisma.vitals.upsert({
+          where: { appointmentId },
+          create: {
+            tenantId,
+            patientId: appointment.patientId,
+            appointmentId,
+            bloodPressure: data.vitals.bloodPressure,
+            pulseRate: data.vitals.pulseRate ? parseInt(data.vitals.pulseRate) : null,
+            temperature: data.vitals.temperature ? parseFloat(data.vitals.temperature) : null,
+            weight: data.vitals.weight ? parseFloat(data.vitals.weight) : null,
+            spo2: data.vitals.spo2 ? parseFloat(data.vitals.spo2) : null,
+            sugarLevel: data.vitals.sugarLevel,
+            respiratoryRate: data.vitals.respiratoryRate ? parseInt(data.vitals.respiratoryRate) : null,
+          },
+          update: {
+            bloodPressure: data.vitals.bloodPressure,
+            pulseRate: data.vitals.pulseRate ? parseInt(data.vitals.pulseRate) : null,
+            temperature: data.vitals.temperature ? parseFloat(data.vitals.temperature) : null,
+            weight: data.vitals.weight ? parseFloat(data.vitals.weight) : null,
+            spo2: data.vitals.spo2 ? parseFloat(data.vitals.spo2) : null,
+            sugarLevel: data.vitals.sugarLevel,
+            respiratoryRate: data.vitals.respiratoryRate ? parseInt(data.vitals.respiratoryRate) : null,
+          }
+        });
+      }
+
+      // Upsert Prescription
+      let prescription = await prisma.prescription.findUnique({ where: { appointmentId } });
+      const routedPharmaciesData = data.routedPharmacyTenantIds?.map((id: string) => ({ id })) || [];
+      const routedLabsData = data.routedLabTenantIds?.map((id: string) => ({ id })) || [];
+
+      const prescriptionData = {
+        tenantId,
+        appointmentId,
+        doctorId: doctor.id,
+        patientId: appointment.patientId,
+        prescriptionNumber: prescription ? prescription.prescriptionNumber : `PR-${Date.now()}`,
+        chiefComplaints: data.chiefComplaints || null,
+        diagnosisNotes: data.diagnosis || null,
+        clinicalNotes: data.notes || null,
+        advice: data.advice || null,
+        followUpDate: data.followUpDate ? new Date(data.followUpDate) : null,
+      };
+
+      if (prescription) {
+        prescription = await prisma.prescription.update({
+          where: { appointmentId },
+          data: {
+            ...prescriptionData,
+            routedPharmacies: { set: routedPharmaciesData },
+            routedLabs: { set: routedLabsData }
+          }
+        });
+        // Clear old medicines and tests to replace
+        await prisma.prescriptionMedicine.deleteMany({ where: { prescriptionId: prescription.id } });
+        await prisma.prescriptionTest.deleteMany({ where: { prescriptionId: prescription.id } });
+      } else {
+        prescription = await prisma.prescription.create({
+          data: {
+            ...prescriptionData,
+            routedPharmacies: { connect: routedPharmaciesData },
+            routedLabs: { connect: routedLabsData }
+          }
+        });
+      }
+
+      // Add medicines
+      if (data.medicines && data.medicines.length > 0) {
+        await prisma.prescriptionMedicine.createMany({
+          data: data.medicines.map((m: any) => ({
+            prescriptionId: prescription!.id,
+            medicineName: m.name,
+            strength: m.strength,
+            dosage: m.dosage,
+            route: m.route,
+            timing: m.timing,
+            duration: m.duration,
+            notes: m.notes,
+          }))
+        });
+      }
+
+      // Add tests
+      if (data.tests && data.tests.length > 0) {
+        await prisma.prescriptionTest.createMany({
+          data: data.tests.map((t: any) => ({
+            prescriptionId: prescription!.id,
+            testName: t.name,
+            notes: t.notes,
+          }))
+        });
+      }
+
+      return prescription;
+    });
+  }
+
+  async getPrescription(tenantId: string, prescriptionId: string) {
+    const prescription = await this.prisma.prescription.findUnique({
+      where: { id: prescriptionId, tenantId },
+      include: {
+        medicines: true,
+        tests: true,
+        patient: true,
+        doctor: true,
+        tenant: true,
+        appointment: { include: { vitals: true } }
+      }
+    });
+
+    if (!prescription) throw new NotFoundException('Prescription not found');
+
+    return prescription;
+  }
+
+  async generatePrescriptionPdf(tenantId: string, userId: string, prescriptionId: string): Promise<Buffer> {
+    const prescription = await this.getPrescription(tenantId, prescriptionId);
+
+    // format for PDF
+    const pdfData = {
+      clinicName: prescription.tenant.name,
+      doctorName: prescription.doctor.name,
+      doctorQualifications: prescription.doctor.qualification,
+      doctorSpecialization: prescription.doctor.specialization,
+      doctorRegistrationNumber: prescription.doctor.registrationNumber,
+      doctorSignatureUrl: prescription.doctor.signatureUrl,
+      patientName: prescription.patient.name,
+      patientAge: prescription.patient.dob ? 
+        new Date().getFullYear() - new Date(prescription.patient.dob).getFullYear() : 'N/A',
+      patientGender: prescription.patient.gender,
+      patientPhone: prescription.patient.phone,
+      patientWeight: prescription.appointment.vitals?.weight || 'N/A',
+      date: prescription.createdAt,
+      opdNumber: prescription.appointment.opdNumber,
+      consultationType: prescription.appointment.consultationType,
+      vitals: prescription.appointment.vitals,
+      chiefComplaints: prescription.chiefComplaints,
+      diagnosis: prescription.diagnosisNotes,
+      advice: prescription.advice,
+      followUpDate: prescription.followUpDate,
+      medicines: prescription.medicines,
+      tests: prescription.tests,
+    };
+
+    return this.pdfService.generatePrescriptionPdf(pdfData);
+  }
+
+  async getPharmacies(userId: string) {
+    const doctor = await this.prisma.doctor.findUnique({ where: { userId }, include: { shortlistedPharmacies: true } });
+    const shortlistedIds = new Set(doctor?.shortlistedPharmacies.map(p => p.id) || []);
+    
+    const allPharmacies = await this.prisma.tenant.findMany({
+      where: { users: { some: { role: 'PHARMACY' } } },
+      select: { id: true, name: true, address: true }
+    });
+
+    return allPharmacies.map(p => ({
+      ...p,
+      isShortlisted: shortlistedIds.has(p.id)
+    }));
+  }
+
+  async togglePharmacyShortlist(userId: string, tenantId: string) {
+    const doctor = await this.prisma.doctor.findUnique({ where: { userId }, include: { shortlistedPharmacies: true } });
+    if (!doctor) throw new NotFoundException('Doctor not found');
+
+    const isShortlisted = doctor.shortlistedPharmacies.some(p => p.id === tenantId);
+    
+    await this.prisma.doctor.update({
+      where: { id: doctor.id },
+      data: {
+        shortlistedPharmacies: isShortlisted 
+          ? { disconnect: { id: tenantId } }
+          : { connect: { id: tenantId } }
+      }
+    });
+    return { success: true };
+  }
+
+  async getLaboratories(userId: string) {
+    const doctor = await this.prisma.doctor.findUnique({ where: { userId }, include: { shortlistedLabs: true } });
+    const shortlistedIds = new Set(doctor?.shortlistedLabs.map(l => l.id) || []);
+    
+    const allLabs = await this.prisma.tenant.findMany({
+      where: { users: { some: { role: 'LABORATORY' } } },
+      select: { id: true, name: true, address: true }
+    });
+
+    return allLabs.map(l => ({
+      ...l,
+      isShortlisted: shortlistedIds.has(l.id)
+    }));
+  }
+
+  async toggleLaboratoryShortlist(userId: string, tenantId: string) {
+    const doctor = await this.prisma.doctor.findUnique({ where: { userId }, include: { shortlistedLabs: true } });
+    if (!doctor) throw new NotFoundException('Doctor not found');
+
+    const isShortlisted = doctor.shortlistedLabs.some(l => l.id === tenantId);
+    
+    await this.prisma.doctor.update({
+      where: { id: doctor.id },
+      data: {
+        shortlistedLabs: isShortlisted 
+          ? { disconnect: { id: tenantId } }
+          : { connect: { id: tenantId } }
+      }
+    });
+    return { success: true };
+  }
+}

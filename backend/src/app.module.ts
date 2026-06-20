@@ -1,0 +1,20 @@
+import { Module } from '@nestjs/common';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { PrismaModule } from './prisma/prisma.module';
+import { AuthModule } from './auth/auth.module';
+import { AdminModule } from './admin/admin.module';
+import { ReceptionistModule } from './receptionist/receptionist.module';
+import { DoctorModule } from './doctor/doctor.module';
+import { PatientModule } from './patient/patient.module';
+import { PdfModule } from './pdf/pdf.module';
+import { SuperadminModule } from './superadmin/superadmin.module';
+import { PharmacyModule } from './pharmacy/pharmacy.module';
+import { LaboratoryModule } from './laboratory/laboratory.module';
+
+@Module({
+  imports: [PrismaModule, AuthModule, AdminModule, ReceptionistModule, DoctorModule, PatientModule, PdfModule, SuperadminModule, PharmacyModule, LaboratoryModule],
+  controllers: [AppController],
+  providers: [AppService],
+})
+export class AppModule {}

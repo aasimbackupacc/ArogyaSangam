@@ -1,0 +1,306 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  RECEPTIONIST
+  DOCTOR
+  PATIENT
+  PHARMACY
+  LABORATORY
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  ARRIVED
+  IN_CONSULTATION
+  COMPLETED
+  CANCELLED
+}
+
+enum SubscriptionPlan {
+  FREE
+  BASIC
+  PREMIUM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+model Tenant {
+  id                 String             @id @default(uuid())
+  name               String
+  address            String?
+  email              String?
+  contactPhone       String?            @map("contact_phone")
+  subscriptionPlan   SubscriptionPlan   @default(FREE) @map("subscription_plan")
+  subscriptionStatus SubscriptionStatus @default(ACTIVE) @map("subscription_status")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  users          User[]
+  doctors        Doctor[]
+  receptionists  Receptionist[]
+  pharmacists    Pharmacist[]
+  laboratories   Laboratory[]
+  patients       Patient[]
+  appointments   Appointment[]
+  vitals         Vitals[]
+  prescriptions  Prescription[]
+
+  // Many-to-Many relations for Doctor Shortlists
+  shortlistedByDoctorsAsPharmacy Doctor[] @relation("DoctorShortlistedPharmacies")
+  shortlistedByDoctorsAsLab      Doctor[] @relation("DoctorShortlistedLabs")
+
+  // Many-to-Many relations for Prescription Routing
+  routedPrescriptionsAsPharmacy  Prescription[] @relation("PrescriptionRoutedPharmacies")
+  routedPrescriptionsAsLab       Prescription[] @relation("PrescriptionRoutedLabs")
+  auditLogs      AuditLog[]
+
+  @@map("tenants")
+}
+
+model User {
+  id             String         @id @default(uuid())
+  tenantId       String         @map("tenant_id")
+  name           String?
+  phone          String         @unique
+  role           Role
+  isActive       Boolean        @default(true) @map("is_active")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  tenant         Tenant         @relation(fields: [tenantId], references: [id])
+  doctor         Doctor?
+  receptionist   Receptionist?
+  pharmacist     Pharmacist?
+  laboratory     Laboratory?
+  patient        Patient?
+
+  @@map("users")
+}
+
+model Doctor {
+  id             String         @id @default(uuid())
+  tenantId       String         @map("tenant_id")
+  userId         String         @unique @map("user_id")
+  name           String
+  phone          String
+  qualification  String
+  specialization String
+  clinicName     String         @map("clinic_name")
+  registrationNumber String?    @map("registration_number")
+  signatureUrl   String?        @map("signature_url")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  tenant         Tenant         @relation(fields: [tenantId], references: [id])
+  user           User           @relation(fields: [userId], references: [id])
+  appointments   Appointment[]
+  prescriptions  Prescription[]
+
+  shortlistedPharmacies Tenant[] @relation("DoctorShortlistedPharmacies")
+  shortlistedLabs       Tenant[] @relation("DoctorShortlistedLabs")
+
+  @@map("doctors")
+}
+
+model Receptionist {
+  id             String         @id @default(uuid())
+  tenantId       String         @map("tenant_id")
+  userId         String         @unique @map("user_id")
+  name           String
+  phone          String
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  tenant         Tenant         @relation(fields: [tenantId], references: [id])
+  user           User           @relation(fields: [userId], references: [id])
+
+  @@map("receptionists")
+}
+
+model Pharmacist {
+  id             String         @id @default(uuid())
+  tenantId       String         @map("tenant_id")
+  userId         String         @unique @map("user_id")
+  name           String
+  phone          String
+  address        String?
+  licenseNumber  String?        @map("license_number")
+  ownerName      String?        @map("owner_name")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  tenant         Tenant         @relation(fields: [tenantId], references: [id])
+  user           User           @relation(fields: [userId], references: [id])
+
+  @@map("pharmacists")
+}
+
+model Laboratory {
+  id             String         @id @default(uuid())
+  tenantId       String         @map("tenant_id")
+  userId         String         @unique @map("user_id")
+  name           String
+  phone          String
+  address        String?
+  licenseNumber  String?        @map("license_number")
+  ownerName      String?        @map("owner_name")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  tenant         Tenant         @relation(fields: [tenantId], references: [id])
+  user           User           @relation(fields: [userId], references: [id])
+
+  @@map("laboratories")
+}
+
+model Patient {
+  id             String         @id @default(uuid())
+  tenantId       String         @map("tenant_id")
+  userId         String?        @unique @map("user_id")
+  name           String
+  phone          String
+  gender         String
+  dob            DateTime
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  tenant         Tenant         @relation(fields: [tenantId], references: [id])
+  user           User?          @relation(fields: [userId], references: [id])
+  appointments   Appointment[]
+  vitals         Vitals[]
+  prescriptions  Prescription[]
+
+  @@map("patients")
+}
+
+model Appointment {
+  id             String            @id @default(uuid())
+  tenantId       String            @map("tenant_id")
+  patientId      String            @map("patient_id")
+  doctorId       String            @map("doctor_id")
+  date           DateTime
+  timeSlot       String?           @map("time_slot")
+  reason         String?
+  opdNumber      String?           @map("opd_number")
+  consultationType String?         @map("consultation_type")
+  status         AppointmentStatus @default(SCHEDULED)
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  tenant         Tenant            @relation(fields: [tenantId], references: [id])
+  patient        Patient           @relation(fields: [patientId], references: [id])
+  doctor         Doctor            @relation(fields: [doctorId], references: [id])
+  vitals         Vitals?
+  prescription   Prescription?
+
+  @@map("appointments")
+}
+
+model Vitals {
+  id             String         @id @default(uuid())
+  tenantId       String         @map("tenant_id")
+  patientId      String         @map("patient_id")
+  appointmentId  String         @unique @map("appointment_id")
+  height         Float?
+  weight         Float?
+  bloodPressure  String?        @map("blood_pressure")
+  temperature    Float?
+  pulseRate      Int?           @map("pulse_rate")
+  spo2           Float?
+  sugarLevel     String?        @map("sugar_level")
+  respiratoryRate Int?          @map("respiratory_rate")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  tenant         Tenant         @relation(fields: [tenantId], references: [id])
+  patient        Patient        @relation(fields: [patientId], references: [id])
+  appointment    Appointment    @relation(fields: [appointmentId], references: [id])
+
+  @@map("vitals")
+}
+
+model Prescription {
+  id                 String                 @id @default(uuid())
+  tenantId           String                 @map("tenant_id")
+  patientId          String                 @map("patient_id")
+  doctorId           String                 @map("doctor_id")
+  appointmentId      String                 @unique @map("appointment_id")
+  prescriptionNumber String                 @unique @map("prescription_number")
+  diagnosisNotes     String?                @map("diagnosis_notes")
+  clinicalNotes      String?                @map("clinical_notes")
+  chiefComplaints    String?                @map("chief_complaints")
+  advice             String?
+  followUpDate       DateTime?              @db.Date @map("follow_up_date")
+  isDispensed        Boolean                @default(false) @map("is_dispensed")
+  createdAt          DateTime               @default(now()) @map("created_at")
+  updatedAt          DateTime               @updatedAt @map("updated_at")
+
+  tenant             Tenant                 @relation(fields: [tenantId], references: [id])
+  patient            Patient                @relation(fields: [patientId], references: [id])
+  appointment        Appointment            @relation(fields: [appointmentId], references: [id])
+  doctor             Doctor                 @relation(fields: [doctorId], references: [id])
+  medicines          PrescriptionMedicine[]
+  tests              PrescriptionTest[]
+  
+  routedPharmacies   Tenant[]               @relation("PrescriptionRoutedPharmacies")
+  routedLabs         Tenant[]               @relation("PrescriptionRoutedLabs")
+
+  @@map("prescriptions")
+}
+
+model PrescriptionTest {
+  id             String         @id @default(uuid())
+  prescriptionId String         @map("prescription_id")
+  testName       String         @map("test_name")
+  notes          String?
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  prescription   Prescription   @relation(fields: [prescriptionId], references: [id])
+
+  @@map("prescription_tests")
+}
+
+model PrescriptionMedicine {
+  id             String         @id @default(uuid())
+  prescriptionId String         @map("prescription_id")
+  medicineName   String         @map("medicine_name")
+  strength       String?
+  dosage         String
+  route          String?
+  timing         String?
+  duration       String
+  notes          String?
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  prescription   Prescription   @relation(fields: [prescriptionId], references: [id])
+
+  @@map("prescription_medicines")
+}
+
+model AuditLog {
+  id             String         @id @default(uuid())
+  tenantId       String         @map("tenant_id")
+  userId         String         @map("user_id")
+  action         String
+  details        String?
+  timestamp      DateTime       @default(now())
+
+  tenant         Tenant         @relation(fields: [tenantId], references: [id])
+
+  @@map("audit_logs")
+}
