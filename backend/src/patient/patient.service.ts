@@ -1,9 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PdfService } from '../pdf/pdf.service';
 
 @Injectable()
 export class PatientService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private pdfService: PdfService
+  ) {}
 
   private async getPatientByUserId(tenantId: string, userId: string) {
     const patient = await this.prisma.patient.findUnique({
@@ -50,6 +54,92 @@ export class PatientService {
         reason: data.reason,
         status: 'SCHEDULED',
       },
+    });
+  }
+
+  async getPrescriptions(tenantId: string, userId: string) {
+    const patient = await this.getPatientByUserId(tenantId, userId);
+
+    return this.prisma.prescription.findMany({
+      where: { tenantId, patientId: patient.id },
+      include: {
+        doctor: { select: { name: true, specialization: true } },
+        appointment: { select: { date: true } },
+        medicines: true,
+        tests: true
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+  }
+
+  async generatePrescriptionPdf(tenantId: string, userId: string, prescriptionId: string): Promise<Buffer> {
+    const patient = await this.getPatientByUserId(tenantId, userId);
+
+    const prescription = await this.prisma.prescription.findFirst({
+      where: { id: prescriptionId, tenantId, patientId: patient.id },
+      include: {
+        medicines: true,
+        tests: true,
+        patient: true,
+        doctor: true,
+        tenant: true,
+        appointment: { include: { vitals: true } }
+      }
+    });
+
+    if (!prescription) {
+      throw new NotFoundException('Prescription not found');
+    }
+
+    const pdfData = {
+      clinicName: prescription.tenant.name,
+      doctorName: prescription.doctor.name,
+      doctorQualifications: prescription.doctor.qualification,
+      doctorSpecialization: prescription.doctor.specialization,
+      doctorRegistrationNumber: prescription.doctor.registrationNumber,
+      doctorSignatureUrl: prescription.doctor.signatureUrl,
+      patientName: prescription.patient.name,
+      patientAge: prescription.patient.dob ? 
+        new Date().getFullYear() - new Date(prescription.patient.dob).getFullYear() : 'N/A',
+      patientGender: prescription.patient.gender,
+      patientPhone: prescription.patient.phone,
+      patientWeight: prescription.appointment.vitals?.weight || 'N/A',
+      date: prescription.createdAt,
+      opdNumber: prescription.appointment.opdNumber,
+      consultationType: prescription.appointment.consultationType,
+      vitals: prescription.appointment.vitals,
+      chiefComplaints: prescription.chiefComplaints,
+      diagnosis: prescription.diagnosisNotes,
+      advice: prescription.advice,
+      followUpDate: prescription.followUpDate,
+      isDispensed: prescription.isDispensed,
+      medicines: prescription.medicines,
+      tests: prescription.tests,
+    };
+
+    return this.pdfService.generatePrescriptionPdf(pdfData);
+  }
+
+  async getLabReports(tenantId: string, userId: string) {
+    const patient = await this.getPatientByUserId(tenantId, userId);
+
+    return this.prisma.labReport.findMany({
+      where: {
+        prescription: {
+          tenantId,
+          patientId: patient.id
+        }
+      },
+      include: {
+        prescription: {
+          include: {
+            doctor: { select: { name: true, specialization: true } },
+            tests: true
+          }
+        },
+        labTenant: { select: { name: true } }
+      },
+      orderBy: { uploadedAt: 'desc' }
     });
   }
 }

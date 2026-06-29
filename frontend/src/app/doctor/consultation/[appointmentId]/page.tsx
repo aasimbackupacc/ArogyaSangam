@@ -39,11 +39,14 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
   
   const [pharmacies, setPharmacies] = useState<{id: string, name: string}[]>([]);
   const [laboratories, setLaboratories] = useState<{id: string, name: string}[]>([]);
+  const [radiologies, setRadiologies] = useState<{id: string, name: string}[]>([]);
   const [routedPharmacyTenantIds, setRoutedPharmacyTenantIds] = useState<string[]>([]);
   const [routedLabTenantIds, setRoutedLabTenantIds] = useState<string[]>([]);
+  const [routedRadiologyTenantIds, setRoutedRadiologyTenantIds] = useState<string[]>([]);
   
   const [showPharmacyShare, setShowPharmacyShare] = useState(false);
   const [showLabShare, setShowLabShare] = useState(false);
+  const [showRadiologyShare, setShowRadiologyShare] = useState(false);
   
   const [tests, setTests] = useState<{name: string, notes: string}[]>([]);
   const [currentTest, setCurrentTest] = useState({ name: '', notes: '' });
@@ -152,6 +155,14 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
         const lData = await lRes.json();
         setLaboratories(lData.filter((l: any) => l.isShortlisted));
       }
+
+      const rRes = await fetch('http://localhost:3001/doctor/radiologies', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (rRes.ok) {
+        const rData = await rRes.json();
+        setRadiologies(rData.filter((r: any) => r.isShortlisted));
+      }
     } catch (e) {
       toast.error('Failed to load consultation data');
     }
@@ -159,6 +170,25 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
 
   useEffect(() => {
     fetchDetails();
+
+    const storedPharmacies = localStorage.getItem('defaultPharmacyTenantIds');
+    if (storedPharmacies) {
+      try {
+        setRoutedPharmacyTenantIds(JSON.parse(storedPharmacies));
+      } catch (e) {}
+    }
+    const storedLabs = localStorage.getItem('defaultLabTenantIds');
+    if (storedLabs) {
+      try {
+        setRoutedLabTenantIds(JSON.parse(storedLabs));
+      } catch (e) {}
+    }
+    const storedRadiologies = localStorage.getItem('defaultRadiologyTenantIds');
+    if (storedRadiologies) {
+      try {
+        setRoutedRadiologyTenantIds(JSON.parse(storedRadiologies));
+      } catch (e) {}
+    }
   }, [params.appointmentId]);
 
   // Auto-save logic
@@ -189,6 +219,7 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
             followUpDate: followUpDate || null, 
             routedPharmacyTenantIds,
             routedLabTenantIds,
+            routedRadiologyTenantIds,
             medicines, 
             tests 
           })
@@ -206,7 +237,7 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
     return () => clearTimeout(timer);
   }, [
     opdNumber, consultationType, vitals, chiefComplaints, diagnosis, 
-    notes, advice, followUpDate, routedPharmacyTenantIds, routedLabTenantIds, 
+    notes, advice, followUpDate, routedPharmacyTenantIds, routedLabTenantIds, routedRadiologyTenantIds,
     medicines, tests, appointment
   ]);
 
@@ -220,6 +251,11 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
   };
 
   const removeMedicine = (index: number) => {
+    setMedicines(medicines.filter((_, i) => i !== index));
+  };
+
+  const editMedicine = (index: number) => {
+    setCurrentMed(medicines[index]);
     setMedicines(medicines.filter((_, i) => i !== index));
   };
 
@@ -246,11 +282,16 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
   };
 
   const commonLabTests = [
-    'CBC', 'LFT', 'KFT', 'Lipid Profile', 'Thyroid Profile', 
-    'HbA1c', 'Urine Routine', 'CRP', 'ESR', 'Vitamin D', 
-    'Vitamin B12', 'Blood Sugar Fasting', 'Blood Sugar PP', 
-    'Electrolytes', 'PT/INR', 'Dengue NS1', 'Widal', 
-    'X-Ray Chest', 'ECG', 'USG Abdomen'
+    'CBC', 'Blood Sugar (FBS, PPBS, RBS)', 'HbA1c', 'Lipid Profile', 
+    'LFT', 'KFT', 'Thyroid Profile (T3, T4, TSH)', 'Urine Routine', 
+    'Urine Culture', 'Stool Routine', 'HIV', 'HBsAg', 'HCV', 
+    'Dengue Test', 'CRP', 'Blood Culture', 'Troponin', 'PSA'
+  ];
+
+  const commonRadiologyScans = [
+    'X-Ray', 'Ultrasound (USG)', 'CT Scan', 'MRI', 'Mammography', 
+    'PET Scan', 'ECG', '2D Echo', 'TMT', 'DEXA Scan', 'Endoscopy', 
+    'Colonoscopy', 'Doppler Study'
   ];
 
   const deleteHistory = async (id: string) => {
@@ -310,6 +351,7 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
           followUpDate: followUpDate || null, 
           routedPharmacyTenantIds,
           routedLabTenantIds,
+          routedRadiologyTenantIds,
           medicines, 
           tests 
         })
@@ -318,8 +360,8 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
         const pres = await res.json();
         toast.success('Consultation Completed!');
         
-        // Fetch PDF securely with token
-        const pdfRes = await fetch(`http://localhost:3001/doctor/prescriptions/${pres.id}/pdf`, {
+        // Fetch PDF securely with token (added cache-buster to ensure fresh layout)
+        const pdfRes = await fetch(`http://localhost:3001/doctor/prescriptions/${pres.id}/pdf?t=${Date.now()}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (pdfRes.ok) {
@@ -617,8 +659,14 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
                               type="checkbox" 
                               checked={routedPharmacyTenantIds.includes(p.id)}
                               onChange={(e) => {
-                                if (e.target.checked) setRoutedPharmacyTenantIds([...routedPharmacyTenantIds, p.id]);
-                                else setRoutedPharmacyTenantIds(routedPharmacyTenantIds.filter(id => id !== p.id));
+                                let nextIds;
+                                if (e.target.checked) {
+                                  nextIds = [...routedPharmacyTenantIds, p.id];
+                                } else {
+                                  nextIds = routedPharmacyTenantIds.filter(id => id !== p.id);
+                                }
+                                setRoutedPharmacyTenantIds(nextIds);
+                                localStorage.setItem('defaultPharmacyTenantIds', JSON.stringify(nextIds));
                               }}
                               className="rounded border-slate-300"
                             />
@@ -746,8 +794,9 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
                           </TableCell>
                           <TableCell className="text-slate-600">{med.duration}</TableCell>
                           <TableCell className="text-slate-500 text-sm max-w-[200px] truncate">{med.notes || '-'}</TableCell>
-                          <TableCell className="text-right">
-                            <Button variant="ghost" size="sm" onClick={() => removeMedicine(i)} className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 opacity-0 group-hover:opacity-100 transition-opacity">Remove</Button>
+                          <TableCell className="text-right flex items-center justify-end gap-2">
+                            <Button variant="ghost" size="sm" onClick={() => editMedicine(i)} className="text-indigo-500 hover:text-indigo-700 hover:bg-indigo-50">Edit</Button>
+                            <Button variant="ghost" size="sm" onClick={() => removeMedicine(i)} className="text-rose-500 hover:text-rose-700 hover:bg-rose-50">Remove</Button>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -784,8 +833,14 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
                               type="checkbox" 
                               checked={routedLabTenantIds.includes(l.id)}
                               onChange={(e) => {
-                                if (e.target.checked) setRoutedLabTenantIds([...routedLabTenantIds, l.id]);
-                                else setRoutedLabTenantIds(routedLabTenantIds.filter(id => id !== l.id));
+                                let nextIds;
+                                if (e.target.checked) {
+                                  nextIds = [...routedLabTenantIds, l.id];
+                                } else {
+                                  nextIds = routedLabTenantIds.filter(id => id !== l.id);
+                                }
+                                setRoutedLabTenantIds(nextIds);
+                                localStorage.setItem('defaultLabTenantIds', JSON.stringify(nextIds));
                               }}
                               className="rounded border-slate-300"
                             />
@@ -857,7 +912,7 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
                           <TableCell className="font-medium text-slate-900">{test.name}</TableCell>
                           <TableCell className="text-slate-600">{test.notes || '-'}</TableCell>
                           <TableCell className="text-right">
-                            <Button variant="ghost" size="sm" onClick={() => removeTest(i)} className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 opacity-0 group-hover:opacity-100 transition-opacity">Remove</Button>
+                            <Button variant="ghost" size="sm" onClick={() => removeTest(i)} className="text-rose-500 hover:text-rose-700 hover:bg-rose-50">Remove</Button>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -865,6 +920,82 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
                   </Table>
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-lg shadow-slate-200/50 rounded-2xl overflow-hidden transition-all duration-300">
+            <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex flex-row items-center justify-between">
+              <CardTitle className="flex items-center gap-2 text-lg text-slate-800">
+                <Activity className="w-5 h-5 text-blue-500" />
+                Radiology Scans
+              </CardTitle>
+              <div className="relative">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowRadiologyShare(!showRadiologyShare)}
+                >
+                  Select Radiologies
+                </Button>
+                {showRadiologyShare && (
+                  <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-lg shadow-lg z-50 p-4">
+                    <h4 className="font-semibold text-sm mb-3">Select Radiologies</h4>
+                    {radiologies.length === 0 ? (
+                      <p className="text-sm text-slate-500">No shortlisted radiologies.</p>
+                    ) : (
+                      <div className="space-y-2 max-h-48 overflow-y-auto">
+                        {radiologies.map(r => (
+                          <label key={r.id} className="flex items-center space-x-2 text-sm cursor-pointer hover:bg-slate-50 p-1 rounded">
+                            <input 
+                              type="checkbox" 
+                              checked={routedRadiologyTenantIds.includes(r.id)}
+                              onChange={(e) => {
+                                let nextIds;
+                                if (e.target.checked) {
+                                  nextIds = [...routedRadiologyTenantIds, r.id];
+                                } else {
+                                  nextIds = routedRadiologyTenantIds.filter(id => id !== r.id);
+                                }
+                                setRoutedRadiologyTenantIds(nextIds);
+                                localStorage.setItem('defaultRadiologyTenantIds', JSON.stringify(nextIds));
+                              }}
+                              className="rounded border-slate-300"
+                            />
+                            <span>{r.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="mb-0">
+                <Label className="text-sm font-bold mb-4 block text-slate-800 tracking-wide uppercase">Common Radiology Scans</Label>
+                <div className="flex flex-wrap gap-3">
+                  {commonRadiologyScans.map(testName => {
+                    const isSelected = tests.some(t => t.name === testName);
+                    return (
+                      <label 
+                        key={testName} 
+                        className={`flex items-center space-x-2 text-sm cursor-pointer py-2 px-4 rounded-full border transition-all duration-200 select-none shadow-sm hover:shadow-md
+                          ${isSelected ? 'bg-blue-50 border-blue-500 text-blue-800 ring-1 ring-blue-500' : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300 hover:bg-blue-50/30'}`}
+                      >
+                        <input 
+                          type="checkbox" 
+                          checked={isSelected}
+                          onChange={() => toggleTest(testName)}
+                          className="hidden"
+                        />
+                        <div className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-blue-500 border-blue-500' : 'border-slate-300 bg-white'}`}>
+                          {isSelected && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                        </div>
+                        <span className="font-medium">{testName}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
             </CardContent>
           </Card>
 

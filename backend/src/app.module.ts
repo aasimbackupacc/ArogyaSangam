@@ -11,9 +11,12 @@ import { PdfModule } from './pdf/pdf.module';
 import { SuperadminModule } from './superadmin/superadmin.module';
 import { PharmacyModule } from './pharmacy/pharmacy.module';
 import { LaboratoryModule } from './laboratory/laboratory.module';
+import { SearchModule } from './search/search.module';
+import { RoomModule } from './room/room.module';
+import { RadiologyModule } from './radiology/radiology.module';
 
 @Module({
-  imports: [PrismaModule, AuthModule, AdminModule, ReceptionistModule, DoctorModule, PatientModule, PdfModule, SuperadminModule, PharmacyModule, LaboratoryModule],
+  imports: [PrismaModule, AuthModule, AdminModule, ReceptionistModule, DoctorModule, PatientModule, PdfModule, SuperadminModule, PharmacyModule, LaboratoryModule, SearchModule, RoomModule, RadiologyModule],
   controllers: [AppController],
   providers: [AppService],
 })

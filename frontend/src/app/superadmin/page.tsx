@@ -160,7 +160,7 @@ export default function SuperAdminDashboard() {
           <form onSubmit={handleUpdate} className="space-y-4">
             <div className="space-y-2">
               <Label>Subscription Plan</Label>
-              <Select value={editData.plan} onValueChange={v => setEditData({...editData, plan: v})}>
+              <Select value={editData.plan} onValueChange={v => setEditData({...editData, plan: v || ''})}>
                 <SelectTrigger><SelectValue placeholder="Select plan" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="FREE">Free</SelectItem>
@@ -171,7 +171,7 @@ export default function SuperAdminDashboard() {
             </div>
             <div className="space-y-2">
               <Label>Subscription Status</Label>
-              <Select value={editData.status} onValueChange={v => setEditData({...editData, status: v})}>
+              <Select value={editData.status} onValueChange={v => setEditData({...editData, status: v || ''})}>
                 <SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ACTIVE">Active</SelectItem>

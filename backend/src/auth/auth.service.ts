@@ -263,6 +263,56 @@ export class AuthService {
     });
   }
 
+  async registerRadiology(data: {
+    name: string;
+    phone: string;
+    address: string;
+    licenseNumber: string;
+    ownerName: string;
+  }) {
+    const existingUser = await this.prisma.user.findUnique({ where: { phone: data.phone } });
+    if (existingUser) throw new UnauthorizedException('Phone number is already registered.');
+
+    return this.prisma.$transaction(async (prisma) => {
+      // 1. Create Independent Tenant
+      const tenant = await prisma.tenant.create({
+        data: {
+          name: data.name,
+          address: data.address,
+          contactPhone: data.phone,
+          subscriptionPlan: 'FREE',
+          subscriptionStatus: 'ACTIVE',
+        }
+      });
+
+      // 2. Create User
+      const user = await prisma.user.create({
+        data: {
+          tenantId: tenant.id,
+          phone: data.phone,
+          name: data.name,
+          role: Role.RADIOLOGY,
+          isActive: true,
+        }
+      });
+
+      // 3. Create Radiology Profile
+      await prisma.radiology.create({
+        data: {
+          tenantId: tenant.id,
+          userId: user.id,
+          name: data.name,
+          phone: data.phone,
+          address: data.address,
+          licenseNumber: data.licenseNumber,
+          ownerName: data.ownerName,
+        }
+      });
+
+      return { message: 'Radiology center registered successfully. You can now log in.' };
+    });
+  }
+
   async getPharmacies() {
     return this.prisma.tenant.findMany({
       where: { users: { some: { role: Role.PHARMACY } } },
@@ -281,6 +331,16 @@ export class AuthService {
     });
   }
 
+  async getRadiologies() {
+    return this.prisma.user.findMany({
+      where: { role: Role.RADIOLOGY, isActive: true },
+      include: {
+        radiology: true,
+        tenant: true
+      }
+    });
+  }
+
   // --- Profile Management ---
 
   async getProfile(userId: string, role: string) {
@@ -291,6 +351,7 @@ export class AuthService {
         patient: true,
         pharmacist: true,
         laboratory: true,
+        radiology: true,
         receptionist: true,
       }
     });
@@ -303,6 +364,7 @@ export class AuthService {
       case 'PATIENT': profileData = user.patient || {}; break;
       case 'PHARMACY': profileData = user.pharmacist || {}; break;
       case 'LABORATORY': profileData = user.laboratory || {}; break;
+      case 'RADIOLOGY': profileData = user.radiology || {}; break;
       case 'RECEPTIONIST': profileData = user.receptionist || {}; break;
     }
     
@@ -358,6 +420,12 @@ export class AuthService {
               qualification: data.qualification,
               registrationNumber: data.registrationNumber,
               signatureUrl: data.signatureUrl,
+              experience: data.experience !== undefined ? Number(data.experience) : undefined,
+              consultationFees: data.consultationFees !== undefined ? Number(data.consultationFees) : undefined,
+              schedule: data.schedule,
+              availability: data.availability,
+              abdmApaarId: data.abdmApaarId,
+              abhaLinkedConsultation: data.abhaLinkedConsultation,
               ...(data.phone ? { phone: data.phone } : {})
             }
           });
@@ -387,6 +455,18 @@ export class AuthService {
           break;
         case 'LABORATORY':
           await prisma.laboratory.update({
+            where: { userId },
+            data: {
+              name: data.name,
+              address: data.address,
+              licenseNumber: data.licenseNumber,
+              ownerName: data.ownerName,
+              ...(data.phone ? { phone: data.phone } : {})
+            }
+          });
+          break;
+        case 'RADIOLOGY':
+          await prisma.radiology.update({
             where: { userId },
             data: {
               name: data.name,

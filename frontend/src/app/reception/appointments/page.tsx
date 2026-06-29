@@ -129,7 +129,7 @@ export default function AppointmentsPage() {
             <form onSubmit={handleBook} className="space-y-4">
               <div className="space-y-2">
                 <Label>Select Patient</Label>
-                <Select value={bookData.patientId} onValueChange={v => setBookData({...bookData, patientId: v})}>
+                <Select value={bookData.patientId} onValueChange={v => setBookData({...bookData, patientId: v || ''})}>
                   <SelectTrigger><SelectValue placeholder="Select patient" /></SelectTrigger>
                   <SelectContent>
                     {patients.map((p: any) => (
@@ -140,7 +140,7 @@ export default function AppointmentsPage() {
               </div>
               <div className="space-y-2">
                 <Label>Select Doctor</Label>
-                <Select value={bookData.doctorId} onValueChange={v => setBookData({...bookData, doctorId: v})}>
+                <Select value={bookData.doctorId} onValueChange={v => setBookData({...bookData, doctorId: v || ''})}>
                   <SelectTrigger><SelectValue placeholder="Select doctor" /></SelectTrigger>
                   <SelectContent>
                     {doctors.map((d: any) => (

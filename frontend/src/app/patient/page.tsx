@@ -82,7 +82,7 @@ export default function PatientDashboard() {
     const token = localStorage.getItem('token');
     // For simplicity, using window.open might fail if JWT is required in headers.
     // So we fetch it and trigger download via blob.
-    fetch(`http://localhost:3001/doctor/prescriptions/${prescriptionId}/pdf`, { // In a real app we'd expose this via patient controller
+    fetch(`http://localhost:3001/doctor/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, { // In a real app we'd expose this via patient controller
       headers: { Authorization: `Bearer ${token}` }
     })
     .then(res => res.blob())
@@ -115,7 +115,7 @@ export default function PatientDashboard() {
             <form onSubmit={handleBook} className="space-y-4">
               <div className="space-y-2">
                 <Label>Select Doctor</Label>
-                <Select value={bookData.doctorId} onValueChange={v => setBookData({...bookData, doctorId: v})}>
+                <Select value={bookData.doctorId} onValueChange={v => setBookData({...bookData, doctorId: v || ''})}>
                   <SelectTrigger><SelectValue placeholder="Select doctor" /></SelectTrigger>
                   <SelectContent>
                     {doctors.map((d: any) => (

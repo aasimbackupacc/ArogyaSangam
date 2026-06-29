@@ -15,6 +15,7 @@ enum Role {
   PATIENT
   PHARMACY
   LABORATORY
+  RADIOLOGY
 }
 
 enum AppointmentStatus {
@@ -37,6 +38,26 @@ enum SubscriptionStatus {
   CANCELED
 }
 
+enum RoomType {
+  GENERAL_WARD
+  PRIVATE_ROOM
+  ICU
+  SEMI_PRIVATE
+  OPERATION_THEATER
+}
+
+enum BedStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+  CLEANING
+}
+
+enum AllocationStatus {
+  ACTIVE
+  DISCHARGED
+}
+
 model Tenant {
   id                 String             @id @default(uuid())
   name               String
@@ -53,6 +74,7 @@ model Tenant {
   receptionists  Receptionist[]
   pharmacists    Pharmacist[]
   laboratories   Laboratory[]
+  radiologies    Radiology[]
   patients       Patient[]
   appointments   Appointment[]
   vitals         Vitals[]
@@ -61,11 +83,16 @@ model Tenant {
   // Many-to-Many relations for Doctor Shortlists
   shortlistedByDoctorsAsPharmacy Doctor[] @relation("DoctorShortlistedPharmacies")
   shortlistedByDoctorsAsLab      Doctor[] @relation("DoctorShortlistedLabs")
+  shortlistedByDoctorsAsRadiology Doctor[] @relation("DoctorShortlistedRadiologies")
 
   // Many-to-Many relations for Prescription Routing
   routedPrescriptionsAsPharmacy  Prescription[] @relation("PrescriptionRoutedPharmacies")
   routedPrescriptionsAsLab       Prescription[] @relation("PrescriptionRoutedLabs")
-  auditLogs      AuditLog[]
+  routedPrescriptionsAsRadiology Prescription[] @relation("PrescriptionRoutedRadiologies")
+  labReports                     LabReport[]
+  auditLogs                      AuditLog[]
+  rooms                          Room[]
+  bedAllocations                 BedAllocation[]
 
   @@map("tenants")
 }
@@ -85,6 +112,7 @@ model User {
   receptionist   Receptionist?
   pharmacist     Pharmacist?
   laboratory     Laboratory?
+  radiology      Radiology?
   patient        Patient?
 
   @@map("users")
@@ -101,6 +129,12 @@ model Doctor {
   clinicName     String         @map("clinic_name")
   registrationNumber String?    @map("registration_number")
   signatureUrl   String?        @map("signature_url")
+  experience     Int?
+  consultationFees Float?       @map("consultation_fees")
+  schedule       String?
+  availability   String?
+  abdmApaarId    String?        @map("abdm_apaar_id")
+  abhaLinkedConsultation Boolean @default(false) @map("abha_linked_consultation")
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
@@ -111,6 +145,7 @@ model Doctor {
 
   shortlistedPharmacies Tenant[] @relation("DoctorShortlistedPharmacies")
   shortlistedLabs       Tenant[] @relation("DoctorShortlistedLabs")
+  shortlistedRadiologies Tenant[] @relation("DoctorShortlistedRadiologies")
 
   @@map("doctors")
 }
@@ -166,6 +201,24 @@ model Laboratory {
   @@map("laboratories")
 }
 
+model Radiology {
+  id             String         @id @default(uuid())
+  tenantId       String         @map("tenant_id")
+  userId         String         @unique @map("user_id")
+  name           String
+  phone          String
+  address        String?
+  licenseNumber  String?        @map("license_number")
+  ownerName      String?        @map("owner_name")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  tenant         Tenant         @relation(fields: [tenantId], references: [id])
+  user           User           @relation(fields: [userId], references: [id])
+
+  @@map("radiologies")
+}
+
 model Patient {
   id             String         @id @default(uuid())
   tenantId       String         @map("tenant_id")
@@ -182,6 +235,7 @@ model Patient {
   appointments   Appointment[]
   vitals         Vitals[]
   prescriptions  Prescription[]
+  bedAllocations BedAllocation[]
 
   @@map("patients")
 }
@@ -257,6 +311,8 @@ model Prescription {
   
   routedPharmacies   Tenant[]               @relation("PrescriptionRoutedPharmacies")
   routedLabs         Tenant[]               @relation("PrescriptionRoutedLabs")
+  routedRadiologies  Tenant[]               @relation("PrescriptionRoutedRadiologies")
+  labReports         LabReport[]
 
   @@map("prescriptions")
 }
@@ -284,6 +340,7 @@ model PrescriptionMedicine {
   timing         String?
   duration       String
   notes          String?
+  isDispensed    Boolean        @default(false) @map("is_dispensed")
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
@@ -303,4 +360,68 @@ model AuditLog {
   tenant         Tenant         @relation(fields: [tenantId], references: [id])
 
   @@map("audit_logs")
+}
+
+model LabReport {
+  id             String       @id @default(uuid())
+  prescriptionId String       @map("prescription_id")
+  labTenantId    String       @map("lab_tenant_id")
+  fileName       String       @map("file_name")
+  fileUrl        String       @map("file_url")
+  uploadedAt     DateTime     @default(now()) @map("uploaded_at")
+
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id])
+  labTenant      Tenant       @relation(fields: [labTenantId], references: [id])
+
+  @@map("lab_reports")
+}
+
+model Room {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  roomNumber  String   @map("room_number")
+  type        RoomType
+  floor       String
+  capacity    Int
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  beds        Bed[]
+
+  @@map("rooms")
+}
+
+model Bed {
+  id          String    @id @default(uuid())
+  roomId      String    @map("room_id")
+  bedNumber   String    @map("bed_number")
+  status      BedStatus @default(AVAILABLE)
+  pricePerDay Float?    @map("price_per_day")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  room        Room      @relation(fields: [roomId], references: [id])
+  allocations BedAllocation[]
+
+  @@map("beds")
+}
+
+model BedAllocation {
+  id           String           @id @default(uuid())
+  tenantId     String           @map("tenant_id")
+  bedId        String           @map("bed_id")
+  patientId    String           @map("patient_id")
+  admittedAt   DateTime         @default(now()) @map("admitted_at")
+  dischargedAt DateTime?        @map("discharged_at")
+  status       AllocationStatus @default(ACTIVE)
+  notes        String?
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+
+  tenant       Tenant           @relation(fields: [tenantId], references: [id])
+  bed          Bed              @relation(fields: [bedId], references: [id])
+  patient      Patient          @relation(fields: [patientId], references: [id])
+
+  @@map("bed_allocations")
 }

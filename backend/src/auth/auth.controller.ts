@@ -71,6 +71,17 @@ export class AuthController {
     return this.authService.registerLaboratory(body);
   }
 
+  @Post('register/radiology')
+  async registerRadiology(@Body() body: {
+    name: string;
+    phone: string;
+    address: string;
+    licenseNumber: string;
+    ownerName: string;
+  }) {
+    return this.authService.registerRadiology(body);
+  }
+
   @Get('pharmacies')
   async getPharmacies() {
     return this.authService.getPharmacies();
@@ -79,6 +90,11 @@ export class AuthController {
   @Get('laboratories')
   async getLaboratories() {
     return this.authService.getLaboratories();
+  }
+
+  @Get('radiologies')
+  async getRadiologies() {
+    return this.authService.getRadiologies();
   }
 
   @UseGuards(JwtAuthGuard)

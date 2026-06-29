@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Users, UserPlus, LayoutDashboard, LogOut } from 'lucide-react';
+import { Users, UserPlus, LayoutDashboard, LogOut, Bed, BedDouble } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { EditProfileDialog } from '@/components/EditProfileDialog';
 
@@ -18,6 +18,8 @@ export function Sidebar() {
     { name: 'Dashboard', path: '/admin', icon: LayoutDashboard },
     { name: 'Doctors', path: '/admin/doctors', icon: UserPlus },
     { name: 'Receptionists', path: '/admin/receptionists', icon: Users },
+    { name: 'Room Management', path: '/admin/rooms', icon: Bed },
+    { name: 'Bed Management', path: '/admin/beds', icon: BedDouble },
   ];
 
   return (

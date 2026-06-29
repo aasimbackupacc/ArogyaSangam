@@ -92,7 +92,7 @@ export default function ManagePatientsPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>Gender</Label>
-                  <Select onValueChange={v => setFormData({...formData, gender: v})} required>
+                  <Select onValueChange={(v: string | null) => setFormData({...formData, gender: v || ''})} required>
                     <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="MALE">Male</SelectItem>

@@ -5,13 +5,18 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { CheckCircle, Clock, FlaskConical } from 'lucide-react';
+import { CheckCircle, Clock, FlaskConical, Download, Eye, Upload } from 'lucide-react';
 
 export default function LaboratoryDashboard() {
   const [prescriptions, setPrescriptions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // Upload state
+  const [uploadPrescription, setUploadPrescription] = useState<any | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   const fetchPrescriptions = async () => {
     try {
@@ -33,6 +38,74 @@ export default function LaboratoryDashboard() {
     fetchPrescriptions();
   }, []);
 
+  const handleUploadSubmit = async () => {
+    if (!uploadPrescription || !file) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await fetch(`http://localhost:3001/laboratory/prescriptions/${uploadPrescription.id}/report`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('token')}`
+        },
+        body: formData
+      });
+
+      if (res.ok) {
+        toast.success('Lab report uploaded successfully');
+        setUploadPrescription(null);
+        setFile(null);
+        fetchPrescriptions();
+      } else {
+        toast.error('Failed to upload report');
+      }
+    } catch (error) {
+      toast.error('Network error during upload');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const downloadPdf = async (prescriptionId: string, prescriptionNum: string) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`http://localhost:3001/laboratory/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error();
+      
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `prescription-${prescriptionNum}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast.success('Prescription PDF downloaded');
+    } catch (e) {
+      toast.error('Failed to download PDF');
+    }
+  };
+
+  const viewPdf = async (prescriptionId: string) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`http://localhost:3001/laboratory/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error();
+      
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      window.open(url, '_blank');
+    } catch (e) {
+      toast.error('Failed to view PDF');
+    }
+  };
+
   return (
     <div className="p-8 max-w-7xl mx-auto">
       <div className="flex justify-between items-end mb-8">
@@ -50,14 +123,15 @@ export default function LaboratoryDashboard() {
               <TableHead className="font-semibold text-slate-700">Patient</TableHead>
               <TableHead className="font-semibold text-slate-700">Doctor</TableHead>
               <TableHead className="font-semibold text-slate-700">Tests Count</TableHead>
+              <TableHead className="font-semibold text-slate-700">Report Status</TableHead>
               <TableHead className="text-right font-semibold text-slate-700">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow><TableCell colSpan={5} className="text-center py-8">Loading...</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center py-8">Loading...</TableCell></TableRow>
             ) : prescriptions.length === 0 ? (
-              <TableRow><TableCell colSpan={5} className="text-center py-8 text-slate-500">No lab tests found.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center py-8 text-slate-500">No lab tests found.</TableCell></TableRow>
             ) : (
               prescriptions.map((p) => (
                 <TableRow key={p.id} className="group">
@@ -74,38 +148,36 @@ export default function LaboratoryDashboard() {
                       {p.tests.length} Tests
                     </Badge>
                   </TableCell>
+                  <TableCell>
+                    {p.labReports && p.labReports.length > 0 ? (
+                      <Badge className="bg-green-100 text-green-700 border-green-200">
+                        <CheckCircle className="w-3.5 h-3.5 mr-1" /> Report Uploaded
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-orange-100 text-orange-700 border-orange-200">
+                        <Clock className="w-3.5 h-3.5 mr-1" /> Pending
+                      </Badge>
+                    )}
+                  </TableCell>
                   <TableCell className="text-right space-x-2">
-                    <Dialog>
-                      <DialogTrigger className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-sm hover:bg-slate-100 hover:text-slate-900 transition-colors">
-                        View Tests
-                      </DialogTrigger>
-                      <DialogContent className="sm:max-w-md">
-                        <DialogHeader>
-                          <DialogTitle>Required Laboratory Tests</DialogTitle>
-                        </DialogHeader>
-                        <div className="py-4 space-y-4">
-                          <div className="flex justify-between text-sm text-slate-500">
-                            <span>Patient: <strong className="text-slate-900">{p.patient.name}</strong></span>
-                            <span>Dr. {p.doctor.name}</span>
-                          </div>
-                          
-                          <div className="bg-slate-50 rounded-lg p-4 border border-slate-100 space-y-3">
-                            <h4 className="text-sm font-semibold text-slate-900 flex items-center mb-2">
-                              <FlaskConical className="w-4 h-4 mr-2 text-indigo-500" />
-                              Tests
-                            </h4>
-                            {p.tests.map((t: any, i: number) => (
-                              <div key={i} className="flex justify-between items-center text-sm bg-white p-3 rounded border">
-                                <div>
-                                  <div className="font-medium text-slate-900">{t.testName}</div>
-                                  <div className="text-slate-500 text-xs mt-0.5">{t.notes || 'No notes'}</div>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </DialogContent>
-                    </Dialog>
+                    <Button variant="outline" size="sm" onClick={() => viewPdf(p.id)} className="h-8 border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                      <Eye className="w-3.5 h-3.5 mr-1 text-slate-500" /> View PDF
+                    </Button>
+
+                    <Button variant="outline" size="sm" onClick={() => downloadPdf(p.id, p.prescriptionNumber || p.id)} className="h-8 border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                      <Download className="w-3.5 h-3.5 mr-1 text-slate-500" /> PDF
+                    </Button>
+
+                    <Button 
+                      size="sm" 
+                      onClick={() => {
+                        setUploadPrescription(p);
+                        setFile(null);
+                      }} 
+                      className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs"
+                    >
+                      <Upload className="w-3.5 h-3.5 mr-1" /> Upload File
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))
@@ -113,6 +185,58 @@ export default function LaboratoryDashboard() {
           </TableBody>
         </Table>
       </Card>
+
+      <Dialog open={!!uploadPrescription} onOpenChange={(open) => { if (!open) setUploadPrescription(null); }}>
+        <DialogContent className="sm:max-w-md bg-white border border-slate-200">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold text-slate-900">
+              Upload Lab Report
+            </DialogTitle>
+            <DialogDescription className="text-slate-500 text-sm">
+              Upload the laboratory test report for patient <strong>{uploadPrescription?.patient.name}</strong>.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="border-2 border-dashed border-slate-200 rounded-lg p-6 flex flex-col items-center justify-center bg-slate-50 hover:bg-slate-100 transition-colors">
+              <input
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg"
+                onChange={(e) => setFile(e.target.files?.[0] || null)}
+                className="hidden"
+                id="lab-file-upload"
+              />
+              <label htmlFor="lab-file-upload" className="cursor-pointer flex flex-col items-center justify-center space-y-2">
+                <div className="h-10 w-10 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center shadow-inner">
+                  <FlaskConical className="w-5 h-5 text-indigo-600" />
+                </div>
+                <div className="text-sm font-semibold text-slate-700 text-center px-4">
+                  {file ? file.name : "Click to select a file"}
+                </div>
+                <div className="text-xs text-slate-400">
+                  Supports PDF, PNG, JPG (Max 10MB)
+                </div>
+              </label>
+            </div>
+          </div>
+          <div className="flex justify-end space-x-2 border-t border-slate-100 pt-4">
+            <Button
+              variant="outline"
+              onClick={() => { setUploadPrescription(null); setFile(null); }}
+              className="h-9 text-xs border-slate-200"
+              disabled={uploading}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleUploadSubmit}
+              className="h-9 text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+              disabled={!file || uploading}
+            >
+              {uploading ? 'Uploading...' : 'Confirm Upload'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

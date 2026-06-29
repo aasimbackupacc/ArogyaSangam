@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Home, Calendar, Stethoscope, LogOut } from 'lucide-react';
+import { Home, Calendar, Stethoscope, LogOut, FileText, Pill, FlaskConical } from 'lucide-react';
 import { EditProfileDialog } from '@/components/EditProfileDialog';
 
 export function PatientSidebar() {
@@ -16,6 +16,9 @@ export function PatientSidebar() {
   const menu = [
     { name: 'My Dashboard', path: '/patient', icon: Home },
     { name: 'My Appointments', path: '/patient/appointments', icon: Calendar },
+    { name: 'My Prescriptions', path: '/patient/prescriptions', icon: FileText },
+    { name: 'Medicines Dispensed', path: '/patient/dispensed', icon: Pill },
+    { name: 'Lab Reports', path: '/patient/reports', icon: FlaskConical },
     { name: 'Find Doctors', path: '/patient/doctors', icon: Stethoscope },
   ];
 

@@ -5,13 +5,15 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { CheckCircle, Clock, Pill } from 'lucide-react';
+import { CheckCircle, Clock, Pill, Download, Eye } from 'lucide-react';
 
 export default function PharmacyDashboard() {
   const [prescriptions, setPrescriptions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [dispensePrescription, setDispensePrescription] = useState<any | null>(null);
+  const [selectedMedicineIds, setSelectedMedicineIds] = useState<string[]>([]);
 
   const fetchPrescriptions = async () => {
     try {
@@ -33,20 +35,65 @@ export default function PharmacyDashboard() {
     fetchPrescriptions();
   }, []);
 
-  const markDispensed = async (id: string) => {
+  const handleDispenseSubmit = async () => {
+    if (!dispensePrescription) return;
     try {
-      const res = await fetch(`http://localhost:3001/pharmacy/prescriptions/${id}/dispense`, {
+      const res = await fetch(`http://localhost:3001/pharmacy/prescriptions/${dispensePrescription.id}/dispense`, {
         method: 'PUT',
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify({ dispensedMedicineIds: selectedMedicineIds })
       });
       if (res.ok) {
         toast.success('Prescription marked as dispensed');
+        setDispensePrescription(null);
+        setSelectedMedicineIds([]);
         fetchPrescriptions(); // Refresh list
       } else {
         toast.error('Failed to update prescription');
       }
     } catch (error) {
       toast.error('Network error');
+    }
+  };
+
+  const downloadPdf = async (prescriptionId: string, prescriptionNum: string) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`http://localhost:3001/pharmacy/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error();
+      
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `prescription-${prescriptionNum}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast.success('Prescription PDF downloaded');
+    } catch (e) {
+      toast.error('Failed to download PDF');
+    }
+  };
+
+  const viewPdf = async (prescriptionId: string) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`http://localhost:3001/pharmacy/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error();
+      
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      window.open(url, '_blank');
+    } catch (e) {
+      toast.error('Failed to view PDF');
     }
   };
 
@@ -98,44 +145,23 @@ export default function PharmacyDashboard() {
                     )}
                   </TableCell>
                   <TableCell className="text-right space-x-2">
-                    <Dialog>
-                      <DialogTrigger className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-sm hover:bg-slate-100 hover:text-slate-900 transition-colors">
-                        View Medicines
-                      </DialogTrigger>
-                      <DialogContent className="sm:max-w-md">
-                        <DialogHeader>
-                          <DialogTitle>Prescription Details</DialogTitle>
-                        </DialogHeader>
-                        <div className="py-4 space-y-4">
-                          <div className="flex justify-between text-sm text-slate-500">
-                            <span>Patient: <strong className="text-slate-900">{p.patient.name}</strong></span>
-                            <span>Dr. {p.doctor.name}</span>
-                          </div>
-                          
-                          <div className="bg-slate-50 rounded-lg p-4 border border-slate-100 space-y-3">
-                            <h4 className="text-sm font-semibold text-slate-900 flex items-center mb-2">
-                              <Pill className="w-4 h-4 mr-2 text-indigo-500" />
-                              Medicines
-                            </h4>
-                            {p.medicines.map((m: any, i: number) => (
-                              <div key={i} className="flex justify-between items-center text-sm bg-white p-3 rounded border">
-                                <div>
-                                  <div className="font-medium text-slate-900">{m.name}</div>
-                                  <div className="text-slate-500 text-xs mt-0.5">{m.dosage}</div>
-                                </div>
-                                <div className="text-right">
-                                  <div className="font-medium text-slate-700">{m.duration}</div>
-                                  <div className="text-slate-400 text-xs">{m.instructions}</div>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </DialogContent>
-                    </Dialog>
+                    <Button variant="outline" size="sm" onClick={() => viewPdf(p.id)} className="h-8 border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                      <Eye className="w-3.5 h-3.5 mr-1 text-slate-500" /> View PDF
+                    </Button>
+
+                    <Button variant="outline" size="sm" onClick={() => downloadPdf(p.id, p.prescriptionNumber || p.id)} className="h-8 border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                      <Download className="w-3.5 h-3.5 mr-1 text-slate-500" /> PDF
+                    </Button>
 
                     {!p.isDispensed && (
-                      <Button size="sm" onClick={() => markDispensed(p.id)} className="h-8 bg-indigo-600 hover:bg-indigo-700">
+                      <Button 
+                        size="sm" 
+                        onClick={() => {
+                          setDispensePrescription(p);
+                          setSelectedMedicineIds(p.medicines.map((m: any) => m.id));
+                        }} 
+                        className="h-8 bg-indigo-600 hover:bg-indigo-700"
+                      >
                         Dispense
                       </Button>
                     )}
@@ -146,6 +172,64 @@ export default function PharmacyDashboard() {
           </TableBody>
         </Table>
       </Card>
+
+      <Dialog open={!!dispensePrescription} onOpenChange={(open) => { if (!open) setDispensePrescription(null); }}>
+        <DialogContent className="sm:max-w-md bg-white border border-slate-200">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold text-slate-900">
+              Dispense Medicines
+            </DialogTitle>
+            <DialogDescription className="text-slate-500 text-sm">
+              Select which medicines from Dr. {dispensePrescription?.doctor.name}'s prescription are being dispensed for <strong>{dispensePrescription?.patient.name}</strong>.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-3 max-h-[300px] overflow-y-auto pr-1">
+            {dispensePrescription?.medicines.map((med: any) => (
+              <label
+                key={med.id}
+                htmlFor={med.id}
+                className="flex items-start space-x-3 p-3 rounded-lg border border-slate-100 hover:bg-slate-50 cursor-pointer transition-colors"
+              >
+                <input
+                  type="checkbox"
+                  id={med.id}
+                  checked={selectedMedicineIds.includes(med.id)}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      setSelectedMedicineIds([...selectedMedicineIds, med.id]);
+                    } else {
+                      setSelectedMedicineIds(selectedMedicineIds.filter(id => id !== med.id));
+                    }
+                  }}
+                  className="mt-1 w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer"
+                />
+                <div className="flex-1">
+                  <span className="font-medium text-slate-800 text-sm">{med.medicineName || med.name}</span>
+                  <span className="text-xs text-slate-500 block">
+                    Dosage: {med.dosage} | Duration: {med.duration} Days | {med.timing}
+                  </span>
+                  {med.notes && <span className="text-xs text-slate-400 block italic">Notes: {med.notes}</span>}
+                </div>
+              </label>
+            ))}
+          </div>
+          <div className="flex justify-end space-x-2 border-t border-slate-100 pt-4">
+            <Button
+              variant="outline"
+              onClick={() => setDispensePrescription(null)}
+              className="h-9 text-xs border-slate-200"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleDispenseSubmit}
+              className="h-9 text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+            >
+              Confirm Dispense
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

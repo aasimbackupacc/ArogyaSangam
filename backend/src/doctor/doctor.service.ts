@@ -223,6 +223,7 @@ export class DoctorService {
       let prescription = await prisma.prescription.findUnique({ where: { appointmentId } });
       const routedPharmaciesData = data.routedPharmacyTenantIds?.map((id: string) => ({ id })) || [];
       const routedLabsData = data.routedLabTenantIds?.map((id: string) => ({ id })) || [];
+      const routedRadiologiesData = data.routedRadiologyTenantIds?.map((id: string) => ({ id })) || [];
 
       const prescriptionData = {
         tenantId,
@@ -243,7 +244,8 @@ export class DoctorService {
           data: {
             ...prescriptionData,
             routedPharmacies: { set: routedPharmaciesData },
-            routedLabs: { set: routedLabsData }
+            routedLabs: { set: routedLabsData },
+            routedRadiologies: { set: routedRadiologiesData }
           }
         });
         await prisma.prescriptionMedicine.deleteMany({ where: { prescriptionId: prescription.id } });
@@ -253,7 +255,8 @@ export class DoctorService {
           data: {
             ...prescriptionData,
             routedPharmacies: { connect: routedPharmaciesData },
-            routedLabs: { connect: routedLabsData }
+            routedLabs: { connect: routedLabsData },
+            routedRadiologies: { connect: routedRadiologiesData }
           }
         });
       }
@@ -348,6 +351,7 @@ export class DoctorService {
       let prescription = await prisma.prescription.findUnique({ where: { appointmentId } });
       const routedPharmaciesData = data.routedPharmacyTenantIds?.map((id: string) => ({ id })) || [];
       const routedLabsData = data.routedLabTenantIds?.map((id: string) => ({ id })) || [];
+      const routedRadiologiesData = data.routedRadiologyTenantIds?.map((id: string) => ({ id })) || [];
 
       const prescriptionData = {
         tenantId,
@@ -368,7 +372,8 @@ export class DoctorService {
           data: {
             ...prescriptionData,
             routedPharmacies: { set: routedPharmaciesData },
-            routedLabs: { set: routedLabsData }
+            routedLabs: { set: routedLabsData },
+            routedRadiologies: { set: routedRadiologiesData }
           }
         });
         // Clear old medicines and tests to replace
@@ -379,7 +384,8 @@ export class DoctorService {
           data: {
             ...prescriptionData,
             routedPharmacies: { connect: routedPharmaciesData },
-            routedLabs: { connect: routedLabsData }
+            routedLabs: { connect: routedLabsData },
+            routedRadiologies: { connect: routedRadiologiesData }
           }
         });
       }
@@ -433,7 +439,12 @@ export class DoctorService {
     return prescription;
   }
 
-  async generatePrescriptionPdf(tenantId: string, userId: string, prescriptionId: string): Promise<Buffer> {
+  async generatePrescriptionPdf(
+    tenantId: string, 
+    userId: string, 
+    prescriptionId: string,
+    mode: 'full' | 'medicines' | 'tests' = 'full'
+  ): Promise<Buffer> {
     const prescription = await this.getPrescription(tenantId, prescriptionId);
 
     // format for PDF
@@ -458,11 +469,12 @@ export class DoctorService {
       diagnosis: prescription.diagnosisNotes,
       advice: prescription.advice,
       followUpDate: prescription.followUpDate,
+      isDispensed: prescription.isDispensed,
       medicines: prescription.medicines,
       tests: prescription.tests,
     };
 
-    return this.pdfService.generatePrescriptionPdf(pdfData);
+    return this.pdfService.generatePrescriptionPdf(pdfData, mode);
   }
 
   async getPharmacies(userId: string) {
@@ -527,5 +539,95 @@ export class DoctorService {
       }
     });
     return { success: true };
+  }
+
+  async getPharmacyPrescriptions(userId: string, pharmacyTenantId: string) {
+    const doctor = await this.prisma.doctor.findUnique({ where: { userId } });
+    if (!doctor) throw new NotFoundException('Doctor not found');
+
+    return this.prisma.prescription.findMany({
+      where: {
+        doctorId: doctor.id,
+        routedPharmacies: { some: { id: pharmacyTenantId } }
+      },
+      include: {
+        patient: { select: { name: true, phone: true } },
+        medicines: true,
+        tests: true
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+  }
+
+  async getLaboratoryPrescriptions(userId: string, labTenantId: string) {
+    const doctor = await this.prisma.doctor.findUnique({ where: { userId } });
+    if (!doctor) throw new NotFoundException('Doctor not found');
+
+    return this.prisma.prescription.findMany({
+      where: {
+        doctorId: doctor.id,
+        routedLabs: { some: { id: labTenantId } }
+      },
+      include: {
+        patient: { select: { name: true, phone: true } },
+        tests: true,
+        labReports: {
+          where: { labTenantId: labTenantId }
+        }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+  }
+
+  async getRadiologies(userId: string) {
+    const doctor = await this.prisma.doctor.findUnique({ where: { userId }, include: { shortlistedRadiologies: true } });
+    const shortlistedIds = new Set(doctor?.shortlistedRadiologies.map(l => l.id) || []);
+    
+    const allRadiologies = await this.prisma.tenant.findMany({
+      where: { users: { some: { role: 'RADIOLOGY' } } },
+      select: { id: true, name: true, address: true }
+    });
+
+    return allRadiologies.map(l => ({
+      ...l,
+      isShortlisted: shortlistedIds.has(l.id)
+    }));
+  }
+
+  async toggleRadiologyShortlist(userId: string, tenantId: string) {
+    const doctor = await this.prisma.doctor.findUnique({ where: { userId }, include: { shortlistedRadiologies: true } });
+    if (!doctor) throw new NotFoundException('Doctor not found');
+
+    const isShortlisted = doctor.shortlistedRadiologies.some(l => l.id === tenantId);
+    
+    await this.prisma.doctor.update({
+      where: { id: doctor.id },
+      data: {
+        shortlistedRadiologies: isShortlisted 
+          ? { disconnect: { id: tenantId } }
+          : { connect: { id: tenantId } }
+      }
+    });
+    return { success: true };
+  }
+
+  async getRadiologyPrescriptions(userId: string, radiologyTenantId: string) {
+    const doctor = await this.prisma.doctor.findUnique({ where: { userId } });
+    if (!doctor) throw new NotFoundException('Doctor not found');
+
+    return this.prisma.prescription.findMany({
+      where: {
+        doctorId: doctor.id,
+        routedRadiologies: { some: { id: radiologyTenantId } }
+      },
+      include: {
+        patient: { select: { name: true, phone: true } },
+        tests: true,
+        labReports: {
+          where: { labTenantId: radiologyTenantId }
+        }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
   }
 }

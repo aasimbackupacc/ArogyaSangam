@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Body, Param, UseGuards, Res, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Put, Body, Param, UseGuards, Res, Delete, Query } from '@nestjs/common';
 import { DoctorService } from './doctor.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -67,9 +67,10 @@ export class DoctorController {
   async downloadPrescriptionPdf(
     @CurrentUser() user: any,
     @Param('prescriptionId') prescriptionId: string,
+    @Query('mode') mode: 'full' | 'medicines' | 'tests' = 'full',
     @Res() res: Response
   ) {
-    const buffer = await this.doctorService.generatePrescriptionPdf(user.tenantId, user.id, prescriptionId);
+    const buffer = await this.doctorService.generatePrescriptionPdf(user.tenantId, user.id, prescriptionId, mode);
     
     res.set({
       'Content-Type': 'application/pdf',
@@ -89,6 +90,14 @@ export class DoctorController {
     return this.doctorService.togglePharmacyShortlist(user.id, tenantId);
   }
 
+  @Get('pharmacies/:pharmacyTenantId/prescriptions')
+  getPharmacyPrescriptions(
+    @CurrentUser() user: any,
+    @Param('pharmacyTenantId') pharmacyTenantId: string
+  ) {
+    return this.doctorService.getPharmacyPrescriptions(user.id, pharmacyTenantId);
+  }
+
   @Get('laboratories')
   getLaboratories(@CurrentUser() user: any) {
     return this.doctorService.getLaboratories(user.id);
@@ -97,6 +106,32 @@ export class DoctorController {
   @Post('laboratories/:tenantId/toggle')
   toggleLaboratoryShortlist(@CurrentUser() user: any, @Param('tenantId') tenantId: string) {
     return this.doctorService.toggleLaboratoryShortlist(user.id, tenantId);
+  }
+
+  @Get('laboratories/:labTenantId/prescriptions')
+  getLaboratoryPrescriptions(
+    @CurrentUser() user: any,
+    @Param('labTenantId') labTenantId: string
+  ) {
+    return this.doctorService.getLaboratoryPrescriptions(user.id, labTenantId);
+  }
+
+  @Get('radiologies')
+  getRadiologies(@CurrentUser() user: any) {
+    return this.doctorService.getRadiologies(user.id);
+  }
+
+  @Post('radiologies/:tenantId/toggle')
+  toggleRadiologyShortlist(@CurrentUser() user: any, @Param('tenantId') tenantId: string) {
+    return this.doctorService.toggleRadiologyShortlist(user.id, tenantId);
+  }
+
+  @Get('radiologies/:radiologyTenantId/prescriptions')
+  getRadiologyPrescriptions(
+    @CurrentUser() user: any,
+    @Param('radiologyTenantId') radiologyTenantId: string
+  ) {
+    return this.doctorService.getRadiologyPrescriptions(user.id, radiologyTenantId);
   }
 
   @Delete('appointments/:appointmentId')

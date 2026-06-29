@@ -32,6 +32,10 @@ export default function RegisterPage() {
     name: '', phone: '', address: '', licenseNumber: '', ownerName: ''
   });
 
+  const [radiologyData, setRadiologyData] = useState({
+    name: '', phone: '', address: '', licenseNumber: '', ownerName: ''
+  });
+
   useEffect(() => {
     if (role !== 'HOSPITAL') {
       fetch('http://localhost:3001/auth/hospitals')
@@ -59,6 +63,10 @@ export default function RegisterPage() {
 
   const handleLaboratoryChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setLaboratoryData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const handleRadiologyChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    setRadiologyData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -94,6 +102,9 @@ export default function RegisterPage() {
       } else if (role === 'LABORATORY') {
         endpoint = '/auth/register/laboratory';
         payload = laboratoryData;
+      } else if (role === 'RADIOLOGY') {
+        endpoint = '/auth/register/radiology';
+        payload = radiologyData;
       }
 
       const response = await fetch(`http://localhost:3001${endpoint}`, {
@@ -118,13 +129,16 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen p-4 py-12 relative">
-      {/* Decorative background elements */}
-      <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-indigo-50 to-transparent -z-10 pointer-events-none"></div>
-      <div className="absolute bottom-0 left-0 w-96 h-96 bg-violet-500/5 rounded-full blur-3xl -z-10 pointer-events-none"></div>
-      <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl -z-10 pointer-events-none"></div>
+    <div 
+      className="flex items-center justify-center min-h-screen p-4 py-12 relative bg-cover bg-center bg-no-repeat"
+      style={{
+        backgroundImage: 'url("/signup_background.png")',
+      }}
+    >
+      {/* Background Overlay for better readability */}
+      <div className="absolute inset-0 bg-black/10 backdrop-blur-sm pointer-events-none"></div>
 
-      <div className="w-full max-w-3xl glass-card rounded-3xl overflow-hidden relative">
+      <div className="w-full max-w-3xl bg-white/95 backdrop-blur-md shadow-2xl rounded-[2rem] overflow-hidden relative z-10">
         <div className="bg-slate-900/5 p-8 text-center border-b border-white/50 relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-violet-500"></div>
           <h1 className="text-3xl font-bold text-slate-900 mb-2">Create an Account</h1>
@@ -162,6 +176,12 @@ export default function RegisterPage() {
               className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all ${role === 'LABORATORY' ? 'bg-white shadow-md text-primary translate-y-0 scale-100' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 scale-95'}`}
             >
               Laboratory
+            </button>
+            <button
+              onClick={() => setRole('RADIOLOGY')}
+              className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all ${role === 'RADIOLOGY' ? 'bg-white shadow-md text-primary translate-y-0 scale-100' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 scale-95'}`}
+            >
+              Radiology
             </button>
           </div>
         </div>
@@ -329,13 +349,44 @@ export default function RegisterPage() {
             </div>
           )}
 
+          {role === 'RADIOLOGY' && (
+            <div className="space-y-6">
+              <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">1</span>
+                Radiology Details
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-2 md:col-span-2">
+                  <label className="text-sm font-semibold text-slate-700">Radiology Center Name</label>
+                  <input type="text" name="name" required value={radiologyData.name} onChange={handleRadiologyChange} className="w-full px-4 h-11 bg-white/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all shadow-sm" placeholder="e.g. Apex Imaging" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700">Phone Number (Login ID)</label>
+                  <input type="tel" name="phone" required value={radiologyData.phone} onChange={handleRadiologyChange} className="w-full px-4 h-11 bg-white/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all shadow-sm" placeholder="9876543210" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700">License Number</label>
+                  <input type="text" name="licenseNumber" required value={radiologyData.licenseNumber} onChange={handleRadiologyChange} className="w-full px-4 h-11 bg-white/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all shadow-sm" placeholder="e.g. RAD-123456" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700">Owner Name</label>
+                  <input type="text" name="ownerName" required value={radiologyData.ownerName} onChange={handleRadiologyChange} className="w-full px-4 h-11 bg-white/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all shadow-sm" placeholder="Jane Doe" />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <label className="text-sm font-semibold text-slate-700">Complete Address</label>
+                  <input type="text" name="address" required value={radiologyData.address} onChange={handleRadiologyChange} className="w-full px-4 h-11 bg-white/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all shadow-sm" placeholder="456 Imaging Avenue" />
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="pt-6 border-t border-slate-100">
             <button
               type="submit"
               disabled={loading}
               className="w-full h-12 bg-primary text-white rounded-xl font-bold shadow-lg shadow-indigo-500/20 hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 active:scale-[0.98] transition-all disabled:opacity-70"
             >
-              {loading ? 'Processing...' : `Register as ${role === 'HOSPITAL' ? 'Hospital Admin' : role === 'DOCTOR' ? 'Doctor' : role === 'PHARMACY' ? 'Pharmacy' : role === 'LABORATORY' ? 'Laboratory' : 'Patient'}`}
+              {loading ? 'Processing...' : `Register as ${role === 'HOSPITAL' ? 'Hospital Admin' : role === 'DOCTOR' ? 'Doctor' : role === 'PHARMACY' ? 'Pharmacy' : role === 'LABORATORY' ? 'Laboratory' : role === 'RADIOLOGY' ? 'Radiology' : 'Patient'}`}
             </button>
             <div className="mt-6 text-center">
               <p className="text-slate-500 text-sm font-medium">

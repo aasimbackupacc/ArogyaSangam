@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Home, Users, Calendar, LogOut } from 'lucide-react';
+import { Home, Users, Calendar, LogOut, Bed, BedDouble } from 'lucide-react';
 import { EditProfileDialog } from '@/components/EditProfileDialog';
 
 export function ReceptionSidebar() {
@@ -17,6 +17,8 @@ export function ReceptionSidebar() {
     { name: 'Dashboard', path: '/reception', icon: Home },
     { name: 'Patients', path: '/reception/patients', icon: Users },
     { name: 'Appointments', path: '/reception/appointments', icon: Calendar },
+    { name: 'Room Management', path: '/reception/rooms', icon: Bed },
+    { name: 'Bed Management', path: '/reception/beds', icon: BedDouble },
   ];
 
   return (
