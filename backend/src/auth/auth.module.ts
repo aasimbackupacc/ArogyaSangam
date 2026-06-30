@@ -11,7 +11,7 @@ import { JwtStrategy } from './jwt.strategy';
     PrismaModule,
     PassportModule,
     JwtModule.register({
-      secret: 'super-secret-key-for-dev', // Move to env in prod
+      secret: process.env.JWT_SECRET || 'super-secret-key-for-dev',
       signOptions: { expiresIn: '1d' },
     }),
   ],

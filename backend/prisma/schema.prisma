@@ -55,8 +55,10 @@ enum BedStatus {
 
 enum AllocationStatus {
   ACTIVE
+  DISCHARGE_RECOMMENDED
   DISCHARGED
 }
+
 
 model Tenant {
   id                 String             @id @default(uuid())
@@ -93,6 +95,9 @@ model Tenant {
   auditLogs                      AuditLog[]
   rooms                          Room[]
   bedAllocations                 BedAllocation[]
+  ipdProgressNotes               IpdProgressNote[]
+  bills                          Bill[]
+  billingTemplates               BillingTemplate[]
 
   @@map("tenants")
 }
@@ -142,6 +147,8 @@ model Doctor {
   user           User           @relation(fields: [userId], references: [id])
   appointments   Appointment[]
   prescriptions  Prescription[]
+  bedAllocations BedAllocation[]
+  ipdProgressNotes IpdProgressNote[]
 
   shortlistedPharmacies Tenant[] @relation("DoctorShortlistedPharmacies")
   shortlistedLabs       Tenant[] @relation("DoctorShortlistedLabs")
@@ -236,6 +243,7 @@ model Patient {
   vitals         Vitals[]
   prescriptions  Prescription[]
   bedAllocations BedAllocation[]
+  bills          Bill[]
 
   @@map("patients")
 }
@@ -264,24 +272,26 @@ model Appointment {
 }
 
 model Vitals {
-  id             String         @id @default(uuid())
-  tenantId       String         @map("tenant_id")
-  patientId      String         @map("patient_id")
-  appointmentId  String         @unique @map("appointment_id")
-  height         Float?
-  weight         Float?
-  bloodPressure  String?        @map("blood_pressure")
-  temperature    Float?
-  pulseRate      Int?           @map("pulse_rate")
-  spo2           Float?
-  sugarLevel     String?        @map("sugar_level")
-  respiratoryRate Int?          @map("respiratory_rate")
-  createdAt      DateTime       @default(now()) @map("created_at")
-  updatedAt      DateTime       @updatedAt @map("updated_at")
+  id              String         @id @default(uuid())
+  tenantId        String         @map("tenant_id")
+  patientId       String         @map("patient_id")
+  appointmentId   String?        @unique @map("appointment_id")
+  bedAllocationId String?        @map("bed_allocation_id")
+  height          Float?
+  weight          Float?
+  bloodPressure   String?        @map("blood_pressure")
+  temperature     Float?
+  pulseRate       Int?           @map("pulse_rate")
+  spo2            Float?
+  sugarLevel      String?        @map("sugar_level")
+  respiratoryRate Int?           @map("respiratory_rate")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
 
-  tenant         Tenant         @relation(fields: [tenantId], references: [id])
-  patient        Patient        @relation(fields: [patientId], references: [id])
-  appointment    Appointment    @relation(fields: [appointmentId], references: [id])
+  tenant          Tenant         @relation(fields: [tenantId], references: [id])
+  patient         Patient        @relation(fields: [patientId], references: [id])
+  appointment     Appointment?   @relation(fields: [appointmentId], references: [id])
+  bedAllocation   BedAllocation? @relation(fields: [bedAllocationId], references: [id], onDelete: Cascade)
 
   @@map("vitals")
 }
@@ -291,7 +301,8 @@ model Prescription {
   tenantId           String                 @map("tenant_id")
   patientId          String                 @map("patient_id")
   doctorId           String                 @map("doctor_id")
-  appointmentId      String                 @unique @map("appointment_id")
+  appointmentId      String?                @unique @map("appointment_id")
+  bedAllocationId    String?                @map("bed_allocation_id")
   prescriptionNumber String                 @unique @map("prescription_number")
   diagnosisNotes     String?                @map("diagnosis_notes")
   clinicalNotes      String?                @map("clinical_notes")
@@ -304,7 +315,8 @@ model Prescription {
 
   tenant             Tenant                 @relation(fields: [tenantId], references: [id])
   patient            Patient                @relation(fields: [patientId], references: [id])
-  appointment        Appointment            @relation(fields: [appointmentId], references: [id])
+  appointment        Appointment?           @relation(fields: [appointmentId], references: [id])
+  bedAllocation      BedAllocation?         @relation(fields: [bedAllocationId], references: [id], onDelete: Cascade)
   doctor             Doctor                 @relation(fields: [doctorId], references: [id])
   medicines          PrescriptionMedicine[]
   tests              PrescriptionTest[]
@@ -408,20 +420,113 @@ model Bed {
 }
 
 model BedAllocation {
-  id           String           @id @default(uuid())
-  tenantId     String           @map("tenant_id")
-  bedId        String           @map("bed_id")
-  patientId    String           @map("patient_id")
-  admittedAt   DateTime         @default(now()) @map("admitted_at")
-  dischargedAt DateTime?        @map("discharged_at")
-  status       AllocationStatus @default(ACTIVE)
-  notes        String?
-  createdAt    DateTime         @default(now()) @map("created_at")
-  updatedAt    DateTime         @updatedAt @map("updated_at")
+  id                 String           @id @default(uuid())
+  tenantId           String           @map("tenant_id")
+  bedId              String           @map("bed_id")
+  patientId          String           @map("patient_id")
+  doctorId           String?          @map("doctor_id")
+  admittedAt         DateTime         @default(now()) @map("admitted_at")
+  dischargedAt       DateTime?        @map("discharged_at")
+  status             AllocationStatus @default(ACTIVE)
+  notes              String?          // Used for admitting notes
+  dischargeDiagnosis String?          @map("discharge_diagnosis")
+  treatmentSummary   String?          @map("treatment_summary")
+  homeMedicines      String?          @map("home_medicines")
+  followUpAdvice     String?          @map("follow_up_advice")
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
 
-  tenant       Tenant           @relation(fields: [tenantId], references: [id])
-  bed          Bed              @relation(fields: [bedId], references: [id])
-  patient      Patient          @relation(fields: [patientId], references: [id])
+  tenant             Tenant           @relation(fields: [tenantId], references: [id])
+  bed                Bed              @relation(fields: [bedId], references: [id])
+  patient            Patient          @relation(fields: [patientId], references: [id])
+  doctor             Doctor?          @relation(fields: [doctorId], references: [id])
+  vitals             Vitals[]
+  prescriptions      Prescription[]
+  ipdProgressNotes   IpdProgressNote[]
 
   @@map("bed_allocations")
 }
+
+model IpdProgressNote {
+  id              String        @id @default(uuid())
+  tenantId        String        @map("tenant_id")
+  bedAllocationId String        @map("bed_allocation_id")
+  doctorId        String        @map("doctor_id")
+  note            String
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  tenant          Tenant        @relation(fields: [tenantId], references: [id])
+  bedAllocation   BedAllocation @relation(fields: [bedAllocationId], references: [id], onDelete: Cascade)
+  doctor          Doctor        @relation(fields: [doctorId], references: [id])
+
+  @@map("ipd_progress_notes")
+}
+
+model Bill {
+  id            String     @id @default(uuid())
+  tenantId      String     @map("tenant_id")
+  patientId     String     @map("patient_id")
+  billNumber    String     @unique @map("bill_number")
+  date          DateTime   @default(now()) @map("date")
+  dueDate       DateTime?  @map("due_date")
+  status        String     @default("UNPAID") // PAID, UNPAID, PARTIALLY_PAID
+  paymentMethod String?    @map("payment_method") // CASH, CARD, UPI, NET_BANKING, INSURANCE
+  discount      Float      @default(0)
+  tax           Float      @default(0)
+  subtotal      Float
+  total         Float
+  notes         String?
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  tenant        Tenant     @relation(fields: [tenantId], references: [id])
+  patient       Patient    @relation(fields: [patientId], references: [id])
+  items         BillItem[]
+
+  @@map("bills")
+}
+
+model BillItem {
+  id          String   @id @default(uuid())
+  billId      String   @map("bill_id")
+  description String
+  unitPrice   Float    @map("unit_price")
+  quantity    Float    @default(1)
+  totalPrice  Float    @map("total_price")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  bill        Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+
+  @@map("bill_items")
+}
+
+model BillingTemplate {
+  id          String                @id @default(uuid())
+  tenantId    String                @map("tenant_id")
+  name        String
+  description String?
+  createdAt   DateTime              @default(now()) @map("created_at")
+  updatedAt   DateTime              @updatedAt @map("updated_at")
+
+  items       BillingTemplateItem[]
+  tenant      Tenant                @relation(fields: [tenantId], references: [id])
+
+  @@map("billing_templates")
+}
+
+model BillingTemplateItem {
+  id          String          @id @default(uuid())
+  templateId  String          @map("template_id")
+  description String
+  unitPrice   Float           @map("unit_price")
+  quantity    Float           @default(1)
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  template    BillingTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@map("billing_template_items")
+}
+

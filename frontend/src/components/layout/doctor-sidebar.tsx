@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Home, Users, LogOut, Bed, BedDouble } from 'lucide-react';
+import { Home, Users, LogOut, Bed, BedDouble, Activity, DollarSign } from 'lucide-react';
 import { EditProfileDialog } from '@/components/EditProfileDialog';
 
 export function DoctorSidebar() {
@@ -15,12 +15,14 @@ export function DoctorSidebar() {
 
   const menu = [
     { name: 'My Dashboard', path: '/doctor', icon: Home },
+    { name: 'IPD Patients', path: '/doctor/ipd', icon: Activity },
     { name: 'All Patients', path: '/doctor/patients', icon: Users },
     { name: 'Pharmacies', path: '/doctor/pharmacies', icon: Users },
     { name: 'Laboratories', path: '/doctor/laboratories', icon: Users },
     { name: 'Radiologies', path: '/doctor/radiologies', icon: Users },
     { name: 'Room Management', path: '/doctor/rooms', icon: Bed },
     { name: 'Bed Management', path: '/doctor/beds', icon: BedDouble },
+    { name: 'Billing Desk', path: '/doctor/billing', icon: DollarSign },
   ];
 
   return (

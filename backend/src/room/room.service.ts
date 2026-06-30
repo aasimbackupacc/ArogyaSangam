@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { BedStatus } from '@prisma/client';
 
@@ -40,8 +40,8 @@ export class RoomService {
         beds: {
           include: {
             allocations: {
-              where: { status: 'ACTIVE' },
-              include: { patient: true }
+              where: { status: { in: ['ACTIVE', 'DISCHARGE_RECOMMENDED'] } },
+              include: { patient: true, doctor: { select: { name: true } } }
             }
           },
           orderBy: { bedNumber: 'asc' }
@@ -67,6 +67,7 @@ export class RoomService {
           tenantId,
           bedId,
           patientId: data.patientId,
+          doctorId: data.doctorId || null,
           notes: data.notes,
         }
       });
@@ -185,6 +186,78 @@ export class RoomService {
       });
 
       return deletedBed;
+    });
+  }
+
+  async getIpdAdmissions(tenantId: string, status?: string) {
+    const isDischarged = status === 'DISCHARGED';
+
+    return this.prisma.bedAllocation.findMany({
+      where: {
+        tenantId,
+        status: isDischarged ? 'DISCHARGED' : { in: ['ACTIVE', 'DISCHARGE_RECOMMENDED'] },
+      },
+      include: {
+        patient: true,
+        bed: {
+          include: { room: true }
+        },
+        doctor: {
+          select: { name: true, specialization: true }
+        }
+      },
+      orderBy: { admittedAt: 'desc' }
+    });
+  }
+
+  async getIpdAdmissionDetails(tenantId: string, id: string) {
+    const admission = await this.prisma.bedAllocation.findFirst({
+      where: { id, tenantId },
+      include: {
+        patient: true,
+        bed: {
+          include: { room: true }
+        },
+        doctor: {
+          select: { name: true, specialization: true }
+        },
+        vitals: {
+          orderBy: { createdAt: 'desc' }
+        },
+        ipdProgressNotes: {
+          include: {
+            doctor: { select: { name: true } }
+          },
+          orderBy: { createdAt: 'desc' }
+        },
+        prescriptions: {
+          include: {
+            medicines: true,
+            tests: true,
+            doctor: { select: { name: true } }
+          },
+          orderBy: { createdAt: 'desc' }
+        }
+      }
+    });
+
+    if (!admission) throw new NotFoundException('Admission record not found');
+    return admission;
+  }
+
+  async getPatients(tenantId: string) {
+    return this.prisma.patient.findMany({
+      where: { tenantId },
+      include: { user: { select: { phone: true } } },
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  async getDoctors(tenantId: string) {
+    return this.prisma.doctor.findMany({
+      where: { tenantId },
+      select: { id: true, name: true, specialization: true },
+      orderBy: { name: 'asc' },
     });
   }
 }

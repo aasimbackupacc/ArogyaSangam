@@ -143,4 +143,42 @@ export class DoctorController {
   reopenAppointment(@CurrentUser() user: any, @Param('appointmentId') appointmentId: string) {
     return this.doctorService.reopenAppointment(user.tenantId, user.id, appointmentId);
   }
+
+
+
+  @Post('ipd/admissions/:id/progress-note')
+  createIpdProgressNote(
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @Body('note') note: string
+  ) {
+    return this.doctorService.createIpdProgressNote(user.tenantId, user.id, id, note);
+  }
+
+  @Post('ipd/admissions/:id/vitals')
+  createIpdVitals(
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @Body() body: any
+  ) {
+    return this.doctorService.createIpdVitals(user.tenantId, user.id, id, body);
+  }
+
+  @Post('ipd/admissions/:id/prescription')
+  createIpdPrescription(
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @Body() body: any
+  ) {
+    return this.doctorService.createIpdPrescription(user.tenantId, user.id, id, body);
+  }
+
+  @Post('ipd/admissions/:id/discharge')
+  recommendDischarge(
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @Body() body: any
+  ) {
+    return this.doctorService.recommendDischarge(user.tenantId, user.id, id, body);
+  }
 }

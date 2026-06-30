@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, UseGuards, Param, Put, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, Param, Put, Delete, Query } from '@nestjs/common';
 import { RoomService } from './room.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -78,5 +78,31 @@ export class RoomController {
     @Param('bedId') bedId: string,
   ) {
     return this.roomService.deleteBed(user.tenantId, bedId);
+  }
+
+  @Get('ipd/admissions')
+  getIpdAdmissions(
+    @CurrentUser() user: any,
+    @Query('status') status?: string
+  ) {
+    return this.roomService.getIpdAdmissions(user.tenantId, status);
+  }
+
+  @Get('ipd/admissions/:id')
+  getIpdAdmissionDetails(
+    @CurrentUser() user: any,
+    @Param('id') id: string
+  ) {
+    return this.roomService.getIpdAdmissionDetails(user.tenantId, id);
+  }
+
+  @Get('patients')
+  getPatients(@CurrentUser() user: any) {
+    return this.roomService.getPatients(user.tenantId);
+  }
+
+  @Get('doctors')
+  getDoctors(@CurrentUser() user: any) {
+    return this.roomService.getDoctors(user.tenantId);
   }
 }

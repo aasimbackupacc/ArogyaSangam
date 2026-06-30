@@ -460,11 +460,11 @@ export class DoctorService {
         new Date().getFullYear() - new Date(prescription.patient.dob).getFullYear() : 'N/A',
       patientGender: prescription.patient.gender,
       patientPhone: prescription.patient.phone,
-      patientWeight: prescription.appointment.vitals?.weight || 'N/A',
+      patientWeight: prescription.appointment?.vitals?.weight || 'N/A',
       date: prescription.createdAt,
-      opdNumber: prescription.appointment.opdNumber,
-      consultationType: prescription.appointment.consultationType,
-      vitals: prescription.appointment.vitals,
+      opdNumber: prescription.appointment?.opdNumber || 'N/A',
+      consultationType: prescription.appointment?.consultationType || 'IPD',
+      vitals: prescription.appointment?.vitals || null,
       chiefComplaints: prescription.chiefComplaints,
       diagnosis: prescription.diagnosisNotes,
       advice: prescription.advice,
@@ -630,4 +630,107 @@ export class DoctorService {
       orderBy: { createdAt: 'desc' }
     });
   }
+
+
+
+  async createIpdProgressNote(tenantId: string, userId: string, id: string, note: string) {
+    const doctor = await this.getDoctorByUserId(tenantId, userId);
+    const admission = await this.prisma.bedAllocation.findFirst({ where: { id, tenantId } });
+    if (!admission) throw new NotFoundException('Admission not found');
+
+    return this.prisma.ipdProgressNote.create({
+      data: {
+        tenantId,
+        bedAllocationId: id,
+        doctorId: doctor.id,
+        note
+      }
+    });
+  }
+
+  async createIpdVitals(tenantId: string, userId: string, id: string, data: any) {
+    await this.getDoctorByUserId(tenantId, userId);
+    const admission = await this.prisma.bedAllocation.findFirst({ where: { id, tenantId } });
+    if (!admission) throw new NotFoundException('Admission not found');
+
+    return this.prisma.vitals.create({
+      data: {
+        tenantId,
+        patientId: admission.patientId,
+        bedAllocationId: id,
+        height: data.height ? parseFloat(data.height) : null,
+        weight: data.weight ? parseFloat(data.weight) : null,
+        bloodPressure: data.bloodPressure || null,
+        temperature: data.temperature ? parseFloat(data.temperature) : null,
+        pulseRate: data.pulseRate ? parseInt(data.pulseRate) : null,
+        spo2: data.spo2 ? parseFloat(data.spo2) : null,
+        sugarLevel: data.sugarLevel || null,
+        respiratoryRate: data.respiratoryRate ? parseInt(data.respiratoryRate) : null
+      }
+    });
+  }
+
+  async createIpdPrescription(tenantId: string, userId: string, id: string, data: any) {
+    const doctor = await this.getDoctorByUserId(tenantId, userId);
+    const admission = await this.prisma.bedAllocation.findFirst({ where: { id, tenantId } });
+    if (!admission) throw new NotFoundException('Admission not found');
+
+    const prescriptionNumber = `PR-IPD-${Date.now()}`;
+    
+    const routedPharmaciesData = data.routedPharmacyTenantIds?.map((id: string) => ({ id })) || [];
+    const routedLabsData = data.routedLabTenantIds?.map((id: string) => ({ id })) || [];
+    const routedRadiologiesData = data.routedRadiologyTenantIds?.map((id: string) => ({ id })) || [];
+
+    return this.prisma.prescription.create({
+      data: {
+        tenantId,
+        patientId: admission.patientId,
+        doctorId: doctor.id,
+        bedAllocationId: id,
+        prescriptionNumber,
+        diagnosisNotes: data.diagnosis || null,
+        clinicalNotes: data.notes || null,
+        chiefComplaints: data.chiefComplaints || null,
+        advice: data.advice || null,
+        medicines: {
+          create: data.medicines?.map((m: any) => ({
+            medicineName: m.medicineName,
+            strength: m.strength || null,
+            dosage: m.dosage,
+            route: m.route || null,
+            timing: m.timing || null,
+            duration: m.duration,
+            notes: m.notes || null
+          }))
+        },
+        tests: {
+          create: data.tests?.map((t: any) => ({
+            testName: t.testName,
+            notes: t.notes || null
+          }))
+        },
+        routedPharmacies: { connect: routedPharmaciesData },
+        routedLabs: { connect: routedLabsData },
+        routedRadiologies: { connect: routedRadiologiesData }
+      }
+    });
+  }
+
+  async recommendDischarge(tenantId: string, userId: string, id: string, data: any) {
+    await this.getDoctorByUserId(tenantId, userId);
+    const admission = await this.prisma.bedAllocation.findFirst({ where: { id, tenantId } });
+    if (!admission) throw new NotFoundException('Admission not found');
+
+    return this.prisma.bedAllocation.update({
+      where: { id },
+      data: {
+        status: 'DISCHARGE_RECOMMENDED',
+        dischargeDiagnosis: data.dischargeDiagnosis || null,
+        treatmentSummary: data.treatmentSummary || null,
+        homeMedicines: data.homeMedicines || null,
+        followUpAdvice: data.followUpAdvice || null
+      }
+    });
+  }
 }
+

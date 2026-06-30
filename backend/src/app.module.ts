@@ -14,9 +14,25 @@ import { LaboratoryModule } from './laboratory/laboratory.module';
 import { SearchModule } from './search/search.module';
 import { RoomModule } from './room/room.module';
 import { RadiologyModule } from './radiology/radiology.module';
+import { BillingModule } from './billing/billing.module';
 
 @Module({
-  imports: [PrismaModule, AuthModule, AdminModule, ReceptionistModule, DoctorModule, PatientModule, PdfModule, SuperadminModule, PharmacyModule, LaboratoryModule, SearchModule, RoomModule, RadiologyModule],
+  imports: [
+    PrismaModule,
+    AuthModule,
+    AdminModule,
+    ReceptionistModule,
+    DoctorModule,
+    PatientModule,
+    PdfModule,
+    SuperadminModule,
+    PharmacyModule,
+    LaboratoryModule,
+    SearchModule,
+    RoomModule,
+    RadiologyModule,
+    BillingModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })

@@ -178,15 +178,47 @@ export function RoomDashboard() {
             </div>
             <div className="p-6">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                {room.beds.map((bed: any) => (
-                  <div key={bed.id} className={`relative flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all ${bed.status === 'AVAILABLE' ? 'border-emerald-100 bg-emerald-50/50 hover:bg-emerald-50' : bed.status === 'OCCUPIED' ? 'border-rose-100 bg-rose-50/50' : 'border-amber-100 bg-amber-50/50'}`}>
-                    <Bed className={`w-6 h-6 mb-2 ${bed.status === 'AVAILABLE' ? 'text-emerald-500' : bed.status === 'OCCUPIED' ? 'text-rose-500' : 'text-amber-500'}`} />
-                    <span className="text-xs font-bold text-slate-700">{bed.bedNumber}</span>
-                    <span className={`text-[10px] font-bold uppercase tracking-wider mt-1 ${bed.status === 'AVAILABLE' ? 'text-emerald-600' : bed.status === 'OCCUPIED' ? 'text-rose-600' : 'text-amber-600'}`}>
-                      {bed.status}
-                    </span>
-                  </div>
-                ))}
+                {room.beds.map((bed: any) => {
+                  const activeAlloc = bed.allocations?.find((a: any) => a.status === 'ACTIVE' || a.status === 'DISCHARGE_RECOMMENDED');
+                  const isDischargeRecommended = activeAlloc?.status === 'DISCHARGE_RECOMMENDED';
+                  
+                  let borderStyle = 'border-emerald-100 bg-emerald-50/50 hover:bg-emerald-50';
+                  let iconColor = 'text-emerald-500';
+                  let statusText = bed.status;
+                  let textColor = 'text-emerald-600';
+                  
+                  if (activeAlloc) {
+                    if (isDischargeRecommended) {
+                      borderStyle = 'border-amber-100 bg-amber-50/50';
+                      iconColor = 'text-amber-500';
+                      statusText = 'READY TO RELEASE';
+                      textColor = 'text-amber-600';
+                    } else {
+                      borderStyle = 'border-rose-100 bg-rose-50/50';
+                      iconColor = 'text-rose-500';
+                      statusText = 'OCCUPIED';
+                      textColor = 'text-rose-600';
+                    }
+                  } else if (bed.status === 'CLEANING') {
+                    borderStyle = 'border-indigo-100 bg-indigo-50/50';
+                    iconColor = 'text-indigo-500';
+                    textColor = 'text-indigo-600';
+                  } else if (bed.status === 'MAINTENANCE') {
+                    borderStyle = 'border-slate-100 bg-slate-50/50';
+                    iconColor = 'text-slate-500';
+                    textColor = 'text-slate-600';
+                  }
+
+                  return (
+                    <div key={bed.id} className={`relative flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all ${borderStyle}`}>
+                      <Bed className={`w-6 h-6 mb-2 ${iconColor}`} />
+                      <span className="text-xs font-bold text-slate-700">{bed.bedNumber}</span>
+                      <span className={`text-[10px] font-bold uppercase tracking-wider mt-1 ${textColor}`}>
+                        {statusText}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
