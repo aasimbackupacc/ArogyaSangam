@@ -21,7 +21,7 @@ export default function DoctorLaboratories() {
 
   const fetchLaboratories = async () => {
     try {
-      const res = await fetch('http://localhost:3001/doctor/laboratories', {
+      const res = await fetch('/api/doctor/laboratories', {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       if (res.ok) {
@@ -38,7 +38,7 @@ export default function DoctorLaboratories() {
     setHistoryLab(lab);
     setHistoryLoading(true);
     try {
-      const res = await fetch(`http://localhost:3001/doctor/laboratories/${lab.id}/prescriptions`, {
+      const res = await fetch(`/api/doctor/laboratories/${lab.id}/prescriptions`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       if (res.ok) {
@@ -86,7 +86,7 @@ export default function DoctorLaboratories() {
     }
 
     try {
-      const res = await fetch(`http://localhost:3001/doctor/laboratories/${id}/toggle`, {
+      const res = await fetch(`/api/doctor/laboratories/${id}/toggle`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });

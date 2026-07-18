@@ -19,6 +19,27 @@ export default function Home() {
     amber: "bg-amber-50 text-amber-600",
   };
 
+  const [user, setUser] = useState<any>(null);
+  
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    const storedUser = localStorage.getItem('user');
+    if (token && storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+  }, []);
+
+  const getDashboardPath = () => {
+    if (!user) return '/login';
+    switch (user.role) {
+      case 'ADMIN': return '/admin';
+      case 'DOCTOR': return '/doctor';
+      case 'RECEPTIONIST': return '/reception';
+      case 'PATIENT': return '/patient';
+      default: return '/login';
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] font-sans text-slate-900 overflow-x-hidden relative flex flex-col">
       {/* Background decorations */}
@@ -46,9 +67,18 @@ export default function Home() {
         </div>
 
         <div className="hidden lg:flex items-center gap-6">
-          <Link href="/login" className="text-[15px] font-medium text-slate-700 hover:text-violet-600 transition-colors">
-            Login
-          </Link>
+          {user ? (
+            <Link href={getDashboardPath()} className="flex items-center gap-2 text-[15px] font-medium text-slate-700 hover:text-violet-600 transition-colors">
+              <div className="bg-violet-100 text-violet-600 p-1.5 rounded-full">
+                <User className="h-4 w-4" />
+              </div>
+              My Profile
+            </Link>
+          ) : (
+            <Link href="/login" className="text-[15px] font-medium text-slate-700 hover:text-violet-600 transition-colors">
+              Login
+            </Link>
+          )}
           <Link href="/demo">
             <button className="bg-violet-600 hover:bg-violet-700 text-white px-6 py-2.5 rounded-lg font-medium transition-all flex items-center gap-2 shadow-lg shadow-violet-600/20">
               Book a Demo <ChevronRight className="h-4 w-4" />

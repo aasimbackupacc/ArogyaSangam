@@ -14,7 +14,7 @@ export default function ReceptionDashboard() {
     const fetchAppointments = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:3001/receptionist/appointments', {
+        const res = await fetch('/api/receptionist/appointments', {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {

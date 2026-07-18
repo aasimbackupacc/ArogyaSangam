@@ -46,6 +46,32 @@
   --radius-2xl: calc(var(--radius) * 1.5);
   --radius-3xl: calc(var(--radius) * 2);
   --radius-4xl: calc(var(--radius) * 2.5);
+
+  /* Override standard indigo color variables to match the teal palette */
+  --color-indigo-50: #f0fbf9;
+  --color-indigo-100: #daf5f1;
+  --color-indigo-200: #b9ebe2;
+  --color-indigo-300: #8cdccc;
+  --color-indigo-400: #57c5b3;
+  --color-indigo-500: #33aa97;
+  --color-indigo-600: #248d81;
+  --color-indigo-700: #207269;
+  --color-indigo-800: #1e5c54;
+  --color-indigo-900: #1d4d46;
+  --color-indigo-950: #0b2d29;
+
+  /* Override standard violet color variables to match the teal palette */
+  --color-violet-50: #f0fbf9;
+  --color-violet-100: #daf5f1;
+  --color-violet-200: #b9ebe2;
+  --color-violet-300: #8cdccc;
+  --color-violet-400: #57c5b3;
+  --color-violet-500: #33aa97;
+  --color-violet-600: #248d81;
+  --color-violet-700: #207269;
+  --color-violet-800: #1e5c54;
+  --color-violet-900: #1d4d46;
+  --color-violet-950: #0b2d29;
 }
 
 :root {
@@ -56,26 +82,26 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.15 0 0);
   
-  /* Primary: Indigo/Violet */
-  --primary: oklch(0.45 0.25 285);
+  /* Primary: Medical Teal (#248d81) */
+  --primary: oklch(0.55 0.13 175);
   --primary-foreground: oklch(0.98 0 0);
   
-  /* Secondary: Soft Lavender */
-  --secondary: oklch(0.96 0.05 285);
-  --secondary-foreground: oklch(0.45 0.25 285);
+  /* Secondary: Soft Mint Green (#daf5f1) */
+  --secondary: oklch(0.95 0.03 175);
+  --secondary-foreground: oklch(0.40 0.13 175);
   
-  --muted: oklch(0.96 0.01 285);
-  --muted-foreground: oklch(0.55 0.05 285);
-  --accent: oklch(0.96 0.05 285);
-  --accent-foreground: oklch(0.45 0.25 285);
+  --muted: oklch(0.97 0.01 175);
+  --muted-foreground: oklch(0.50 0.05 175);
+  --accent: oklch(0.95 0.03 175);
+  --accent-foreground: oklch(0.40 0.13 175);
   --destructive: oklch(0.6 0.2 25);
-  --border: oklch(0.92 0.02 285);
-  --input: oklch(0.92 0.02 285);
-  --ring: oklch(0.45 0.25 285);
+  --border: oklch(0.92 0.02 175);
+  --input: oklch(0.92 0.02 175);
+  --ring: oklch(0.55 0.13 175);
   
-  --chart-1: oklch(0.65 0.2 285);
+  --chart-1: oklch(0.55 0.13 175);
   --chart-2: oklch(0.7 0.15 180);
-  --chart-3: oklch(0.45 0.25 285);
+  --chart-3: oklch(0.45 0.25 175);
   --chart-4: oklch(0.8 0.15 25);
   --chart-5: oklch(0.85 0.15 80);
   
@@ -83,12 +109,12 @@
   
   --sidebar: oklch(0.99 0 0);
   --sidebar-foreground: oklch(0.15 0 0);
-  --sidebar-primary: oklch(0.45 0.25 285);
+  --sidebar-primary: oklch(0.55 0.13 175);
   --sidebar-primary-foreground: oklch(0.98 0 0);
-  --sidebar-accent: oklch(0.96 0.05 285);
-  --sidebar-accent-foreground: oklch(0.45 0.25 285);
-  --sidebar-border: oklch(0.92 0.02 285);
-  --sidebar-ring: oklch(0.45 0.25 285);
+  --sidebar-accent: oklch(0.95 0.03 175);
+  --sidebar-accent-foreground: oklch(0.40 0.13 175);
+  --sidebar-border: oklch(0.92 0.02 175);
+  --sidebar-ring: oklch(0.55 0.13 175);
 }
 
 @layer base {
@@ -110,5 +136,33 @@
   }
   .glass-card:hover {
     @apply shadow-[0_8px_30px_rgb(0,0,0,0.08)] -translate-y-0.5;
+  }
+
+  /* Override hardcoded login page purple colors with theme-matched medical teals */
+  .bg-\[\#6B32F7\] {
+    background-color: #248d81 !important;
+  }
+  .text-\[\#6B32F7\] {
+    color: #248d81 !important;
+  }
+  .focus\:border-\[\#6B32F7\]:focus {
+    border-color: #248d81 !important;
+  }
+  .focus\:ring-\[\#6B32F7\]\/20:focus {
+    --tw-ring-color: rgba(36, 141, 129, 0.2) !important;
+    box-shadow: 0 0 0 2px rgba(36, 141, 129, 0.2) !important;
+  }
+  .peer:checked ~ .peer-checked\:bg-\[\#6B32F7\] {
+    background-color: #248d81 !important;
+  }
+  .peer:checked ~ .peer-checked\:border-\[\#6B32F7\] {
+    border-color: #248d81 !important;
+  }
+  .shadow-\[\#6B32F7\]\/30 {
+    --tw-shadow-color: rgba(36, 141, 129, 0.3) !important;
+    box-shadow: 0 10px 15px -3px rgba(36, 141, 129, 0.3), 0 4px 6px -4px rgba(36, 141, 129, 0.3) !important;
+  }
+  .hover\:bg-\[\#5824DB\]:hover {
+    background-color: #1e5c54 !important;
   }
 }

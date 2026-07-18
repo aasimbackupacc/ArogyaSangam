@@ -16,7 +16,7 @@ export function RoomDashboard() {
 
   const fetchRooms = async () => {
     try {
-      const res = await fetch('http://localhost:3001/room', {
+      const res = await fetch('/api/room', {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       if (res.ok) {
@@ -41,7 +41,7 @@ export function RoomDashboard() {
     e.preventDefault();
     if (!newRoomNo || !newFloor) return toast.error('Please fill all fields');
     try {
-      const res = await fetch('http://localhost:3001/room', {
+      const res = await fetch('/api/room', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -72,7 +72,7 @@ export function RoomDashboard() {
   const handleDeleteRoom = async (roomId: string) => {
     if (!confirm('Are you sure you want to delete this room? This action cannot be undone.')) return;
     try {
-      const res = await fetch(`http://localhost:3001/room/${roomId}`, {
+      const res = await fetch(`/api/room/${roomId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });

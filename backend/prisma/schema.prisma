@@ -64,8 +64,16 @@ model Tenant {
   id                 String             @id @default(uuid())
   name               String
   address            String?
+  addressLine1       String?            @map("address_line1")
+  addressLine2       String?            @map("address_line2")
+  city               String?
+  state              String?
+  district           String?
+  postalCode         String?            @map("postal_code")
+  country            String?
   email              String?
   contactPhone       String?            @map("contact_phone")
+  profileImage       String?            @map("profile_image")
   subscriptionPlan   SubscriptionPlan   @default(FREE) @map("subscription_plan")
   subscriptionStatus SubscriptionStatus @default(ACTIVE) @map("subscription_status")
   createdAt          DateTime           @default(now()) @map("created_at")
@@ -109,10 +117,11 @@ model User {
   phone          String         @unique
   role           Role
   isActive       Boolean        @default(true) @map("is_active")
+  profileImage   String?        @map("profile_image")
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
-  tenant         Tenant         @relation(fields: [tenantId], references: [id])
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   doctor         Doctor?
   receptionist   Receptionist?
   pharmacist     Pharmacist?
@@ -140,11 +149,21 @@ model Doctor {
   availability   String?
   abdmApaarId    String?        @map("abdm_apaar_id")
   abhaLinkedConsultation Boolean @default(false) @map("abha_linked_consultation")
+  profileImage   String?        @map("profile_image")
+  dob            DateTime?
+  gender         String?
+  addressLine1   String?        @map("address_line1")
+  addressLine2   String?        @map("address_line2")
+  city           String?
+  state          String?
+  district       String?
+  postalCode     String?        @map("postal_code")
+  country        String?
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
-  tenant         Tenant         @relation(fields: [tenantId], references: [id])
-  user           User           @relation(fields: [userId], references: [id])
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   appointments   Appointment[]
   prescriptions  Prescription[]
   bedAllocations BedAllocation[]
@@ -166,8 +185,8 @@ model Receptionist {
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
-  tenant         Tenant         @relation(fields: [tenantId], references: [id])
-  user           User           @relation(fields: [userId], references: [id])
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("receptionists")
 }
@@ -184,8 +203,8 @@ model Pharmacist {
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
-  tenant         Tenant         @relation(fields: [tenantId], references: [id])
-  user           User           @relation(fields: [userId], references: [id])
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("pharmacists")
 }
@@ -202,8 +221,8 @@ model Laboratory {
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
-  tenant         Tenant         @relation(fields: [tenantId], references: [id])
-  user           User           @relation(fields: [userId], references: [id])
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("laboratories")
 }
@@ -220,8 +239,8 @@ model Radiology {
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
-  tenant         Tenant         @relation(fields: [tenantId], references: [id])
-  user           User           @relation(fields: [userId], references: [id])
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("radiologies")
 }
@@ -234,16 +253,29 @@ model Patient {
   phone          String
   gender         String
   dob            DateTime
+  bloodGroup     String?        @map("blood_group")
+  profileImage   String?        @map("profile_image")
+  abhaNumber     String?        @unique @map("abha_number")
+  abhaAddress    String?        @unique @map("abha_address")
+  healthId       String?        @unique @map("health_id")
+  addressLine1   String?        @map("address_line1")
+  addressLine2   String?        @map("address_line2")
+  city           String?
+  state          String?
+  district       String?
+  postalCode     String?        @map("postal_code")
+  country        String?
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
-  tenant         Tenant         @relation(fields: [tenantId], references: [id])
-  user           User?          @relation(fields: [userId], references: [id])
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user           User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
   appointments   Appointment[]
   vitals         Vitals[]
   prescriptions  Prescription[]
   bedAllocations BedAllocation[]
   bills          Bill[]
+  consents       ConsentArtifact[]
 
   @@map("patients")
 }
@@ -262,9 +294,9 @@ model Appointment {
   createdAt      DateTime          @default(now()) @map("created_at")
   updatedAt      DateTime          @updatedAt @map("updated_at")
 
-  tenant         Tenant            @relation(fields: [tenantId], references: [id])
-  patient        Patient           @relation(fields: [patientId], references: [id])
-  doctor         Doctor            @relation(fields: [doctorId], references: [id])
+  tenant         Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patient        Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor         Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
   vitals         Vitals?
   prescription   Prescription?
 
@@ -288,9 +320,9 @@ model Vitals {
   createdAt       DateTime       @default(now()) @map("created_at")
   updatedAt       DateTime       @updatedAt @map("updated_at")
 
-  tenant          Tenant         @relation(fields: [tenantId], references: [id])
-  patient         Patient        @relation(fields: [patientId], references: [id])
-  appointment     Appointment?   @relation(fields: [appointmentId], references: [id])
+  tenant          Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patient         Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment     Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
   bedAllocation   BedAllocation? @relation(fields: [bedAllocationId], references: [id], onDelete: Cascade)
 
   @@map("vitals")
@@ -313,11 +345,11 @@ model Prescription {
   createdAt          DateTime               @default(now()) @map("created_at")
   updatedAt          DateTime               @updatedAt @map("updated_at")
 
-  tenant             Tenant                 @relation(fields: [tenantId], references: [id])
-  patient            Patient                @relation(fields: [patientId], references: [id])
-  appointment        Appointment?           @relation(fields: [appointmentId], references: [id])
+  tenant             Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patient            Patient                @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment        Appointment?           @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
   bedAllocation      BedAllocation?         @relation(fields: [bedAllocationId], references: [id], onDelete: Cascade)
-  doctor             Doctor                 @relation(fields: [doctorId], references: [id])
+  doctor             Doctor                 @relation(fields: [doctorId], references: [id], onDelete: Cascade)
   medicines          PrescriptionMedicine[]
   tests              PrescriptionTest[]
   
@@ -337,7 +369,7 @@ model PrescriptionTest {
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
-  prescription   Prescription   @relation(fields: [prescriptionId], references: [id])
+  prescription   Prescription   @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
 
   @@map("prescription_tests")
 }
@@ -356,7 +388,7 @@ model PrescriptionMedicine {
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
-  prescription   Prescription   @relation(fields: [prescriptionId], references: [id])
+  prescription   Prescription   @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
 
   @@map("prescription_medicines")
 }
@@ -369,7 +401,7 @@ model AuditLog {
   details        String?
   timestamp      DateTime       @default(now())
 
-  tenant         Tenant         @relation(fields: [tenantId], references: [id])
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@map("audit_logs")
 }
@@ -382,10 +414,30 @@ model LabReport {
   fileUrl        String       @map("file_url")
   uploadedAt     DateTime     @default(now()) @map("uploaded_at")
 
-  prescription   Prescription @relation(fields: [prescriptionId], references: [id])
-  labTenant      Tenant       @relation(fields: [labTenantId], references: [id])
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  labTenant      Tenant       @relation(fields: [labTenantId], references: [id], onDelete: Cascade)
 
   @@map("lab_reports")
+}
+
+model ConsentArtifact {
+  id               String   @id @default(uuid())
+  consentId        String   @unique @map("consent_id")
+  patientId        String   @map("patient_id")
+  status           String   // GRANTED, DENIED, REVOKED, EXPIRED
+  purpose          String?  // CareManagement, etc.
+  hiTypes          Json?    // ["Prescription", "DiagnosticReport"]
+  dateFrom         DateTime @map("date_from")
+  dateTo           DateTime @map("date_to")
+  dataEraseAt      DateTime @map("data_erase_at")
+  consentDetail    Json?    @map("consent_detail")
+  signature        String?
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  patient          Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@map("consent_artifacts")
 }
 
 model Room {
@@ -398,7 +450,7 @@ model Room {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   beds        Bed[]
 
   @@map("rooms")
@@ -413,7 +465,7 @@ model Bed {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  room        Room      @relation(fields: [roomId], references: [id])
+  room        Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
   allocations BedAllocation[]
 
   @@map("beds")
@@ -436,10 +488,10 @@ model BedAllocation {
   createdAt          DateTime         @default(now()) @map("created_at")
   updatedAt          DateTime         @updatedAt @map("updated_at")
 
-  tenant             Tenant           @relation(fields: [tenantId], references: [id])
-  bed                Bed              @relation(fields: [bedId], references: [id])
-  patient            Patient          @relation(fields: [patientId], references: [id])
-  doctor             Doctor?          @relation(fields: [doctorId], references: [id])
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bed                Bed              @relation(fields: [bedId], references: [id], onDelete: Cascade)
+  patient            Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor             Doctor?          @relation(fields: [doctorId], references: [id], onDelete: Cascade)
   vitals             Vitals[]
   prescriptions      Prescription[]
   ipdProgressNotes   IpdProgressNote[]
@@ -456,9 +508,9 @@ model IpdProgressNote {
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 
-  tenant          Tenant        @relation(fields: [tenantId], references: [id])
+  tenant          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   bedAllocation   BedAllocation @relation(fields: [bedAllocationId], references: [id], onDelete: Cascade)
-  doctor          Doctor        @relation(fields: [doctorId], references: [id])
+  doctor          Doctor        @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 
   @@map("ipd_progress_notes")
 }
@@ -480,8 +532,8 @@ model Bill {
   createdAt     DateTime   @default(now()) @map("created_at")
   updatedAt     DateTime   @updatedAt @map("updated_at")
 
-  tenant        Tenant     @relation(fields: [tenantId], references: [id])
-  patient       Patient    @relation(fields: [patientId], references: [id])
+  tenant        Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patient       Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
   items         BillItem[]
 
   @@map("bills")
@@ -511,7 +563,7 @@ model BillingTemplate {
   updatedAt   DateTime              @updatedAt @map("updated_at")
 
   items       BillingTemplateItem[]
-  tenant      Tenant                @relation(fields: [tenantId], references: [id])
+  tenant      Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@map("billing_templates")
 }

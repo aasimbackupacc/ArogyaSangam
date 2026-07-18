@@ -32,7 +32,7 @@ export default function PatientDispensedMedicines() {
       const token = localStorage.getItem('token');
       const headers = { Authorization: `Bearer ${token}` };
       
-      const res = await fetch('http://localhost:3001/patient/prescriptions', { headers });
+      const res = await fetch('/api/patient/prescriptions', { headers });
       if (res.ok) {
         const data = await res.json();
         // Filter to display only those prescriptions that have been marked as dispensed
@@ -62,7 +62,7 @@ export default function PatientDispensedMedicines() {
   const viewPrescriptionPdf = async (prescriptionId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/patient/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
+      const res = await fetch(`/api/patient/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!res.ok) throw new Error();
@@ -78,7 +78,7 @@ export default function PatientDispensedMedicines() {
   const downloadPrescriptionPdf = async (prescriptionId: string, prescriptionNum: string) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/patient/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
+      const res = await fetch(`/api/patient/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!res.ok) throw new Error();

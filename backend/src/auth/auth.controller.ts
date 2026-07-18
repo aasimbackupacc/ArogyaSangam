@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, Put, UseGuards } from '@nestjs/common';
+import { Controller, Post, Body, Get, Put, UseGuards, Query } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { CurrentUser } from './current-user.decorator';
@@ -113,5 +113,11 @@ export class AuthController {
   @Put('profile')
   async updateProfile(@CurrentUser() user: any, @Body() body: any) {
     return this.authService.updateProfile(user.id, user.role, body);
+  }
+
+  @Get('cities')
+  async getCities(@Query('district') district: string) {
+    if (!district) return [];
+    return this.authService.getCitiesByDistrict(district);
   }
 }

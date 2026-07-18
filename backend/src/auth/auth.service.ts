@@ -2,6 +2,16 @@ import { Injectable, UnauthorizedException, NotFoundException } from '@nestjs/co
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import { Role } from '@prisma/client';
+import { getIndiaPincode } from 'india-pincode';
+
+let indiaPincodeInstance: any = null;
+
+function getPincodeInstance() {
+  if (!indiaPincodeInstance) {
+    indiaPincodeInstance = getIndiaPincode();
+  }
+  return indiaPincodeInstance;
+}
 
 @Injectable()
 export class AuthService {
@@ -57,6 +67,7 @@ export class AuthService {
           address: data.address,
           email: data.email,
           contactPhone: data.hospitalPhone,
+          profileImage: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=250&auto=format&fit=crop', // Default hospital building image
           subscriptionPlan: 'FREE',
           subscriptionStatus: 'ACTIVE',
         }
@@ -128,7 +139,6 @@ export class AuthService {
   }
 
   async registerPatient(data: {
-    tenantId: string;
     name: string;
     phone: string;
     dob: string;
@@ -137,10 +147,24 @@ export class AuthService {
     const existingUser = await this.prisma.user.findUnique({ where: { phone: data.phone } });
     if (existingUser) throw new UnauthorizedException('Phone number is already registered.');
 
+    // Ensure a global tenant exists for patients
+    let globalTenant = await this.prisma.tenant.findFirst({
+      where: { name: 'Platform Patients' }
+    });
+
+    if (!globalTenant) {
+      globalTenant = await this.prisma.tenant.create({
+        data: {
+          name: 'Platform Patients',
+          email: 'patients@platform.com'
+        }
+      });
+    }
+
     return this.prisma.$transaction(async (prisma) => {
       const user = await prisma.user.create({
         data: {
-          tenantId: data.tenantId,
+          tenantId: globalTenant.id,
           phone: data.phone,
           name: data.name,
           role: Role.PATIENT,
@@ -150,7 +174,7 @@ export class AuthService {
 
       await prisma.patient.create({
         data: {
-          tenantId: data.tenantId,
+          tenantId: globalTenant.id,
           userId: user.id,
           name: data.name,
           phone: data.phone,
@@ -353,13 +377,28 @@ export class AuthService {
         laboratory: true,
         radiology: true,
         receptionist: true,
+        tenant: true,
       }
     });
     if (!user) throw new NotFoundException('User not found');
     
     // Extract the specific profile based on role
-    let profileData = {};
+    let profileData: any = {};
     switch(role) {
+      case 'ADMIN': 
+        if (user.tenant) {
+          profileData = {
+            hospitalName: user.tenant.name,
+            addressLine1: user.tenant.addressLine1,
+            addressLine2: user.tenant.addressLine2,
+            city: user.tenant.city,
+            state: user.tenant.state,
+            district: user.tenant.district,
+            postalCode: user.tenant.postalCode,
+            country: user.tenant.country,
+          };
+        }
+        break;
       case 'DOCTOR': profileData = user.doctor || {}; break;
       case 'PATIENT': profileData = user.patient || {}; break;
       case 'PHARMACY': profileData = user.pharmacist || {}; break;
@@ -372,6 +411,7 @@ export class AuthService {
       name: user.name,
       phone: user.phone,
       role: user.role,
+      profileImage: user.profileImage,
       ...profileData
     };
   }
@@ -400,17 +440,38 @@ export class AuthService {
     }
 
     return this.prisma.$transaction(async (prisma) => {
-      // Update User table (name, phone)
-      const updatedUser = await prisma.user.update({
-        where: { id: userId },
-        data: {
-          name: data.name,
-          ...(data.phone ? { phone: data.phone } : {})
-        }
-      });
+      // Update User table only if there are fields to update
+      let updatedUser = user;
+      const userDataToUpdate: any = {};
+      if (data.name !== undefined) userDataToUpdate.name = data.name;
+      if (data.profileImage !== undefined) userDataToUpdate.profileImage = data.profileImage;
+      if (data.phone !== undefined) userDataToUpdate.phone = data.phone;
+
+      if (Object.keys(userDataToUpdate).length > 0) {
+        updatedUser = await prisma.user.update({
+          where: { id: userId },
+          data: userDataToUpdate
+        });
+      }
 
       // Update specific role profile
       switch(role) {
+        case 'ADMIN':
+          await prisma.tenant.update({
+            where: { id: user.tenantId },
+            data: {
+              ...(data.hospitalName ? { name: data.hospitalName } : {}),
+              profileImage: data.profileImage, // Sync logo for search directory
+              addressLine1: data.addressLine1,
+              addressLine2: data.addressLine2,
+              city: data.city,
+              state: data.state,
+              district: data.district,
+              postalCode: data.postalCode,
+              country: data.country,
+            }
+          });
+          break;
         case 'DOCTOR':
           await prisma.doctor.update({
             where: { userId },
@@ -426,6 +487,16 @@ export class AuthService {
               availability: data.availability,
               abdmApaarId: data.abdmApaarId,
               abhaLinkedConsultation: data.abhaLinkedConsultation,
+              profileImage: data.profileImage,
+              dob: data.dob ? new Date(data.dob) : undefined,
+              gender: data.gender,
+              addressLine1: data.addressLine1,
+              addressLine2: data.addressLine2,
+              city: data.city,
+              state: data.state,
+              district: data.district,
+              postalCode: data.postalCode,
+              country: data.country,
               ...(data.phone ? { phone: data.phone } : {})
             }
           });
@@ -437,6 +508,15 @@ export class AuthService {
               name: data.name,
               dob: data.dob ? new Date(data.dob) : undefined,
               gender: data.gender,
+              bloodGroup: data.bloodGroup,
+              profileImage: data.profileImage,
+              addressLine1: data.addressLine1,
+              addressLine2: data.addressLine2,
+              city: data.city,
+              state: data.state,
+              district: data.district,
+              postalCode: data.postalCode,
+              country: data.country,
               ...(data.phone ? { phone: data.phone } : {})
             }
           });
@@ -489,5 +569,42 @@ export class AuthService {
       }
       return { message: 'Profile updated successfully', user: updatedUser };
     });
+  }
+
+  async getCitiesByDistrict(district: string) {
+    try {
+      const ip = getPincodeInstance();
+      let searchDistrict = district.trim().toUpperCase();
+      
+      let res = ip.getByDistrict(searchDistrict, { limit: 10000 });
+      
+      if ((!res || !res.success || !res.data || res.data.data.length === 0) && searchDistrict.endsWith(' CITY')) {
+        searchDistrict = searchDistrict.replace(' CITY', '').trim();
+        res = ip.getByDistrict(searchDistrict, { limit: 10000 });
+      }
+      
+      if ((!res || !res.success || !res.data || res.data.data.length === 0) && searchDistrict.endsWith(' DISTRICT')) {
+        searchDistrict = searchDistrict.replace(' DISTRICT', '').trim();
+        res = ip.getByDistrict(searchDistrict, { limit: 10000 });
+      }
+
+      if (res && res.success && res.data && res.data.data) {
+        const uniqueCities = new Map<string, string>();
+        for (const item of res.data.data) {
+          if (item.area && item.pincode && !uniqueCities.has(item.area)) {
+            uniqueCities.set(item.area, item.pincode);
+          }
+        }
+        const cityList = Array.from(uniqueCities.entries()).map(([name, pincode]) => ({
+          name,
+          pincode
+        })).sort((a, b) => a.name.localeCompare(b.name));
+        return cityList;
+      }
+      return [];
+    } catch (e) {
+      console.error('Error fetching cities by district:', e);
+      return [];
+    }
   }
 }

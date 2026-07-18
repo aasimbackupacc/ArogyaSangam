@@ -17,7 +17,7 @@ export default function ManageReceptionistsPage() {
   const fetchReceptionists = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:3001/admin/receptionists', {
+      const res = await fetch('/api/admin/receptionists', {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
@@ -38,7 +38,7 @@ export default function ManageReceptionistsPage() {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:3001/admin/receptionists', {
+      const res = await fetch('/api/admin/receptionists', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -63,7 +63,7 @@ export default function ManageReceptionistsPage() {
   const toggleStatus = async (id: string, currentStatus: boolean) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/admin/receptionists/${id}/status`, {
+      const res = await fetch(`/api/admin/receptionists/${id}/status`, {
         method: 'PUT',
         headers: { 
           'Content-Type': 'application/json',

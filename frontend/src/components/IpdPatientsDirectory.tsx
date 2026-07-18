@@ -27,7 +27,7 @@ export function IpdPatientsDirectory({ basePath }: DirectoryProps) {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const url = `http://localhost:3001/room/ipd/admissions?status=${status}`;
+      const url = `/api/room/ipd/admissions?status=${status}`;
       const res = await fetch(url, {
         headers: { Authorization: `Bearer ${token}` },
       });

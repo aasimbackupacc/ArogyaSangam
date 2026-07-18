@@ -21,7 +21,7 @@ export default function ManagePatientsPage() {
   const fetchPatients = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:3001/receptionist/patients', {
+      const res = await fetch('/api/receptionist/patients', {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) setPatients(await res.json());
@@ -40,7 +40,7 @@ export default function ManagePatientsPage() {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:3001/receptionist/patients', {
+      const res = await fetch('/api/receptionist/patients', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

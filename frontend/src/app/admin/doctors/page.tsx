@@ -17,7 +17,7 @@ export default function ManageDoctorsPage() {
   const fetchDoctors = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:3001/admin/doctors', {
+      const res = await fetch('/api/admin/doctors', {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
@@ -38,7 +38,7 @@ export default function ManageDoctorsPage() {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:3001/admin/doctors', {
+      const res = await fetch('/api/admin/doctors', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -63,7 +63,7 @@ export default function ManageDoctorsPage() {
   const toggleStatus = async (id: string, currentStatus: boolean) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/admin/doctors/${id}/status`, {
+      const res = await fetch(`/api/admin/doctors/${id}/status`, {
         method: 'PUT',
         headers: { 
           'Content-Type': 'application/json',

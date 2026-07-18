@@ -35,7 +35,7 @@ export function BedDashboard() {
 
   const fetchRooms = async () => {
     try {
-      const res = await fetch('http://localhost:3001/room', {
+      const res = await fetch('/api/room', {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       if (res.ok) {
@@ -62,16 +62,16 @@ export function BedDashboard() {
 
       if (userRole === 'RECEPTIONIST') {
         const [patRes, docRes] = await Promise.all([
-          fetch('http://localhost:3001/receptionist/patients', { headers: { Authorization: `Bearer ${token}` } }),
-          fetch('http://localhost:3001/receptionist/doctors', { headers: { Authorization: `Bearer ${token}` } })
+          fetch('/api/receptionist/patients', { headers: { Authorization: `Bearer ${token}` } }),
+          fetch('/api/receptionist/doctors', { headers: { Authorization: `Bearer ${token}` } })
         ]);
         if (patRes.ok) setPatients(await patRes.json());
         if (docRes.ok) setDoctors(await docRes.json());
       } else if (userRole === 'DOCTOR') {
-        const patRes = await fetch('http://localhost:3001/doctor/patients', { headers: { Authorization: `Bearer ${token}` } });
+        const patRes = await fetch('/api/doctor/patients', { headers: { Authorization: `Bearer ${token}` } });
         if (patRes.ok) setPatients(await patRes.json());
         // Since doctor can also view, fetch receptionist doctors list if possible as fallback
-        const docRes = await fetch('http://localhost:3001/receptionist/doctors', { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+        const docRes = await fetch('/api/receptionist/doctors', { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
         if (docRes && docRes.ok) setDoctors(await docRes.json());
       }
     } catch (e) {
@@ -88,7 +88,7 @@ export function BedDashboard() {
     e.preventDefault();
     if (!selectedRoomId || !newBedNo) return toast.error('Please fill required fields');
     try {
-      const res = await fetch(`http://localhost:3001/room/${selectedRoomId}/bed`, {
+      const res = await fetch(`/api/room/${selectedRoomId}/bed`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -116,7 +116,7 @@ export function BedDashboard() {
   const handleDeleteBed = async (bedId: string) => {
     if (!confirm('Are you sure you want to delete this bed?')) return;
     try {
-      const res = await fetch(`http://localhost:3001/room/bed/${bedId}`, {
+      const res = await fetch(`/api/room/bed/${bedId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
@@ -134,7 +134,7 @@ export function BedDashboard() {
 
   const handleUpdateBed = async (bedId: string) => {
     try {
-      const res = await fetch(`http://localhost:3001/room/bed/${bedId}`, {
+      const res = await fetch(`/api/room/bed/${bedId}`, {
         method: 'PUT',
         headers: { 
           'Content-Type': 'application/json',
@@ -163,7 +163,7 @@ export function BedDashboard() {
     if (!allocationModalBed || !allocPatientId) return toast.error('Please select a patient');
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/room/bed/${allocationModalBed.id}/allocate`, {
+      const res = await fetch(`/api/room/bed/${allocationModalBed.id}/allocate`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -199,7 +199,7 @@ export function BedDashboard() {
     if (!confirm('Are you sure you want to finalize discharge and release this bed?')) return;
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/room/bed/${dischargeModalBed.id}/discharge/${activeAlloc.id}`, {
+      const res = await fetch(`/api/room/bed/${dischargeModalBed.id}/discharge/${activeAlloc.id}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -219,7 +219,7 @@ export function BedDashboard() {
   const handleSetAvailable = async (bedId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/room/bed/${bedId}/status`, {
+      const res = await fetch(`/api/room/bed/${bedId}/status`, {
         method: 'PUT',
         headers: { 
           'Content-Type': 'application/json',

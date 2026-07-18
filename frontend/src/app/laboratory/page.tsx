@@ -20,7 +20,7 @@ export default function LaboratoryDashboard() {
 
   const fetchPrescriptions = async () => {
     try {
-      const res = await fetch('http://localhost:3001/laboratory/prescriptions', {
+      const res = await fetch('/api/laboratory/prescriptions', {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       if (res.ok) {
@@ -45,7 +45,7 @@ export default function LaboratoryDashboard() {
       const formData = new FormData();
       formData.append('file', file);
 
-      const res = await fetch(`http://localhost:3001/laboratory/prescriptions/${uploadPrescription.id}/report`, {
+      const res = await fetch(`/api/laboratory/prescriptions/${uploadPrescription.id}/report`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('token')}`
@@ -71,7 +71,7 @@ export default function LaboratoryDashboard() {
   const downloadPdf = async (prescriptionId: string, prescriptionNum: string) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/laboratory/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
+      const res = await fetch(`/api/laboratory/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!res.ok) throw new Error();
@@ -93,7 +93,7 @@ export default function LaboratoryDashboard() {
   const viewPdf = async (prescriptionId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/laboratory/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
+      const res = await fetch(`/api/laboratory/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!res.ok) throw new Error();

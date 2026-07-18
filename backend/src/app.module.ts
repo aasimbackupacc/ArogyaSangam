@@ -12,9 +12,12 @@ import { SuperadminModule } from './superadmin/superadmin.module';
 import { PharmacyModule } from './pharmacy/pharmacy.module';
 import { LaboratoryModule } from './laboratory/laboratory.module';
 import { SearchModule } from './search/search.module';
+
 import { RoomModule } from './room/room.module';
 import { RadiologyModule } from './radiology/radiology.module';
 import { BillingModule } from './billing/billing.module';
+import { AbdmModule } from './abdm/abdm.module';
+import { UploadModule } from './upload/upload.module';
 
 @Module({
   imports: [
@@ -32,6 +35,8 @@ import { BillingModule } from './billing/billing.module';
     RoomModule,
     RadiologyModule,
     BillingModule,
+    AbdmModule,
+    UploadModule,
   ],
   controllers: [AppController],
   providers: [AppService],

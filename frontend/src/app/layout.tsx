@@ -17,6 +17,8 @@ export const metadata: Metadata = {
   description: "A premium clinic and hospital management system.",
 };
 
+import { Toaster } from 'sonner';
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -29,6 +31,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col font-sans bg-slate-50 text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
         {children}
+        <Toaster position="top-right" richColors />
       </body>
     </html>
   );

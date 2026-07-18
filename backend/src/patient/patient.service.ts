@@ -26,7 +26,7 @@ export class PatientService {
     const patient = await this.getPatientByUserId(tenantId, userId);
 
     return this.prisma.appointment.findMany({
-      where: { tenantId, patientId: patient.id },
+      where: { patientId: patient.id }, // Removed tenantId filter so patients see appointments across all hospitals
       include: {
         doctor: { select: { name: true, specialization: true } },
         prescription: { select: { id: true, diagnosisNotes: true } }
@@ -37,20 +37,24 @@ export class PatientService {
 
   async getDoctors(tenantId: string) {
     return this.prisma.doctor.findMany({
-      where: { tenantId, user: { isActive: true } },
+      where: { user: { isActive: true } }, // Removed tenantId filter so patients can see all doctors globally
       select: { id: true, name: true, specialization: true },
     });
   }
 
-  async bookAppointment(tenantId: string, userId: string, data: { doctorId: string; date: Date; reason: string }) {
+  async bookAppointment(tenantId: string, userId: string, data: { doctorId: string; date: Date; timeSlot?: string; reason: string }) {
     const patient = await this.getPatientByUserId(tenantId, userId);
+
+    const doctor = await this.prisma.doctor.findUnique({ where: { id: data.doctorId } });
+    if (!doctor) throw new NotFoundException('Doctor not found');
 
     return this.prisma.appointment.create({
       data: {
-        tenantId,
+        tenantId: doctor.tenantId, // Store the appointment under the Doctor's hospital tenant
         patientId: patient.id,
         doctorId: data.doctorId,
         date: new Date(data.date),
+        timeSlot: data.timeSlot,
         reason: data.reason,
         status: 'SCHEDULED',
       },

@@ -56,7 +56,7 @@ export function EditProfileDialog() {
   const fetchProfile = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:3001/auth/profile', {
+      const res = await fetch('/api/auth/profile', {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -116,7 +116,7 @@ export function EditProfileDialog() {
     if (phone.length < 10) return toast.error('Enter a valid phone number');
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:3001/auth/profile/send-otp', {
+      const res = await fetch('/api/auth/profile/send-otp', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -167,7 +167,7 @@ export function EditProfileDialog() {
         payload.ownerName = ownerName;
       }
 
-      const res = await fetch('http://localhost:3001/auth/profile', {
+      const res = await fetch('/api/auth/profile', {
         method: 'PUT',
         headers: { 
           'Content-Type': 'application/json',

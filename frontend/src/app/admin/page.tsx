@@ -16,7 +16,7 @@ export default function AdminDashboard() {
     const fetchMetrics = async () => {
       const token = localStorage.getItem('token');
       try {
-        const res = await fetch('http://localhost:3001/admin/metrics', {
+        const res = await fetch('/api/admin/metrics', {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {

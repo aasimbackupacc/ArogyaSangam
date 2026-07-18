@@ -38,7 +38,7 @@ export default function RegisterPage() {
 
   useEffect(() => {
     if (role !== 'HOSPITAL') {
-      fetch('http://localhost:3001/auth/hospitals')
+      fetch('/api/auth/hospitals')
         .then(res => res.json())
         .then(data => setHospitals(data))
         .catch(() => toast.error('Failed to load hospitals'));
@@ -107,7 +107,7 @@ export default function RegisterPage() {
         payload = radiologyData;
       }
 
-      const response = await fetch(`http://localhost:3001${endpoint}`, {
+      const response = await fetch(`/api${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -256,13 +256,7 @@ export default function RegisterPage() {
                 Patient Details
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="space-y-2 md:col-span-2">
-                  <label className="text-sm font-semibold text-slate-700">Select Hospital</label>
-                  <select name="tenantId" required value={patientData.tenantId} onChange={handlePatientChange} className="w-full px-4 h-11 bg-white/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all shadow-sm">
-                    <option value="">-- Choose Hospital --</option>
-                    {hospitals.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
-                  </select>
-                </div>
+
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-slate-700">Full Name</label>
                   <input type="text" name="name" required value={patientData.name} onChange={handlePatientChange} className="w-full px-4 h-11 bg-white/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all shadow-sm" placeholder="John Doe" />

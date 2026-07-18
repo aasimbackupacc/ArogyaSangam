@@ -37,9 +37,9 @@ export function IpdNewAdmission({ basePath }: NewAdmissionProps) {
     try {
       const token = localStorage.getItem('token');
       const [patRes, docRes, roomRes] = await Promise.all([
-        fetch('http://localhost:3001/room/patients', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('http://localhost:3001/room/doctors', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('http://localhost:3001/room', { headers: { Authorization: `Bearer ${token}` } })
+        fetch('/api/room/patients', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/room/doctors', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/room', { headers: { Authorization: `Bearer ${token}` } })
       ]);
 
       if (patRes.ok) setPatients(await patRes.json());
@@ -65,7 +65,7 @@ export function IpdNewAdmission({ basePath }: NewAdmissionProps) {
     setSubmitting(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/room/bed/${selectedBedId}/allocate`, {
+      const res = await fetch(`/api/room/bed/${selectedBedId}/allocate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

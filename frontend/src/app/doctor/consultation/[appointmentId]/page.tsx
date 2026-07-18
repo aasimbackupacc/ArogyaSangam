@@ -84,7 +84,7 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
   const fetchDetails = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/doctor/appointments/${params.appointmentId}`, {
+      const res = await fetch(`/api/doctor/appointments/${params.appointmentId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -134,13 +134,13 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
           }
         }
 
-        const histRes = await fetch(`http://localhost:3001/doctor/patients/${apt.patientId}/history`, {
+        const histRes = await fetch(`/api/doctor/patients/${apt.patientId}/history`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (histRes.ok) setHistory(await histRes.json());
       }
       
-      const pRes = await fetch('http://localhost:3001/doctor/pharmacies', {
+      const pRes = await fetch('/api/doctor/pharmacies', {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (pRes.ok) {
@@ -148,7 +148,7 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
         setPharmacies(pData.filter((p: any) => p.isShortlisted));
       }
 
-      const lRes = await fetch('http://localhost:3001/doctor/laboratories', {
+      const lRes = await fetch('/api/doctor/laboratories', {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (lRes.ok) {
@@ -156,7 +156,7 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
         setLaboratories(lData.filter((l: any) => l.isShortlisted));
       }
 
-      const rRes = await fetch('http://localhost:3001/doctor/radiologies', {
+      const rRes = await fetch('/api/doctor/radiologies', {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (rRes.ok) {
@@ -202,7 +202,7 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
       setSaveStatus('Saving...');
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:3001/doctor/appointments/${params.appointmentId}/prescription/draft`, {
+        const res = await fetch(`/api/doctor/appointments/${params.appointmentId}/prescription/draft`, {
           method: 'PUT',
           headers: { 
             'Content-Type': 'application/json',
@@ -298,7 +298,7 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
     if (!confirm('Are you sure you want to delete this consultation history?')) return;
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/doctor/appointments/${id}`, {
+      const res = await fetch(`/api/doctor/appointments/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -316,7 +316,7 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
   const editPrescription = async (id: string) => {
     try {
       const token = localStorage.getItem('token');
-      await fetch(`http://localhost:3001/doctor/appointments/${id}/reopen`, {
+      await fetch(`/api/doctor/appointments/${id}/reopen`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -334,7 +334,7 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
     }
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/doctor/appointments/${params.appointmentId}/prescription`, {
+      const res = await fetch(`/api/doctor/appointments/${params.appointmentId}/prescription`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -361,7 +361,7 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
         toast.success('Consultation Completed!');
         
         // Fetch PDF securely with token (added cache-buster to ensure fresh layout)
-        const pdfRes = await fetch(`http://localhost:3001/doctor/prescriptions/${pres.id}/pdf?t=${Date.now()}`, {
+        const pdfRes = await fetch(`/api/doctor/prescriptions/${pres.id}/pdf?t=${Date.now()}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (pdfRes.ok) {

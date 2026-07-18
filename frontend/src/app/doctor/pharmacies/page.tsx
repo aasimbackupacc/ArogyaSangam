@@ -21,7 +21,7 @@ export default function DoctorPharmacies() {
 
   const fetchPharmacies = async () => {
     try {
-      const res = await fetch('http://localhost:3001/doctor/pharmacies', {
+      const res = await fetch('/api/doctor/pharmacies', {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       if (res.ok) {
@@ -38,7 +38,7 @@ export default function DoctorPharmacies() {
     setHistoryPharmacy(pharmacy);
     setHistoryLoading(true);
     try {
-      const res = await fetch(`http://localhost:3001/doctor/pharmacies/${pharmacy.id}/prescriptions`, {
+      const res = await fetch(`/api/doctor/pharmacies/${pharmacy.id}/prescriptions`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       if (res.ok) {
@@ -56,7 +56,7 @@ export default function DoctorPharmacies() {
   const viewPdf = async (prescriptionId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/doctor/prescriptions/${prescriptionId}/pdf?mode=medicines&t=${Date.now()}`, {
+      const res = await fetch(`/api/doctor/prescriptions/${prescriptionId}/pdf?mode=medicines&t=${Date.now()}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!res.ok) throw new Error();
@@ -72,7 +72,7 @@ export default function DoctorPharmacies() {
   const downloadPdf = async (prescriptionId: string, prescriptionNum: string) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/doctor/prescriptions/${prescriptionId}/pdf?mode=medicines&t=${Date.now()}`, {
+      const res = await fetch(`/api/doctor/prescriptions/${prescriptionId}/pdf?mode=medicines&t=${Date.now()}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!res.ok) throw new Error();
@@ -102,7 +102,7 @@ export default function DoctorPharmacies() {
     }
 
     try {
-      const res = await fetch(`http://localhost:3001/doctor/pharmacies/${id}/toggle`, {
+      const res = await fetch(`/api/doctor/pharmacies/${id}/toggle`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });

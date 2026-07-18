@@ -1,12 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PdfService } from '../pdf/pdf.service';
+import { UploadService } from '../upload/upload.service';
 
 @Injectable()
 export class RadiologyService {
   constructor(
     private prisma: PrismaService,
-    private pdfService: PdfService
+    private pdfService: PdfService,
+    private uploadService: UploadService
   ) {}
 
   async getPrescriptions(tenantId: string) {
@@ -26,7 +28,7 @@ export class RadiologyService {
     });
   }
 
-  async uploadRadiologyReport(tenantId: string, prescriptionId: string, filename: string) {
+  async uploadRadiologyReport(tenantId: string, prescriptionId: string, file: Express.Multer.File) {
     const prescription = await this.prisma.prescription.findFirst({
       where: { 
         id: prescriptionId, 
@@ -42,12 +44,14 @@ export class RadiologyService {
       where: { prescriptionId, labTenantId: tenantId }
     });
 
+    const fileUrl = await this.uploadService.uploadFile(file.buffer, file.originalname, file.mimetype);
+
     return this.prisma.labReport.create({
       data: {
         prescriptionId,
         labTenantId: tenantId,
-        fileName: filename,
-        fileUrl: `http://localhost:3001/uploads/${filename}`
+        fileName: file.originalname,
+        fileUrl: fileUrl
       }
     });
   }

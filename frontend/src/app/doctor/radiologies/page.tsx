@@ -21,7 +21,7 @@ export default function DoctorRadiologies() {
 
   const fetchRadiologies = async () => {
     try {
-      const res = await fetch('http://localhost:3001/doctor/radiologies', {
+      const res = await fetch('/api/doctor/radiologies', {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       if (res.ok) {
@@ -38,7 +38,7 @@ export default function DoctorRadiologies() {
     setHistoryRadiology(radiology);
     setHistoryLoading(true);
     try {
-      const res = await fetch(`http://localhost:3001/doctor/radiologies/${radiology.id}/prescriptions`, {
+      const res = await fetch(`/api/doctor/radiologies/${radiology.id}/prescriptions`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       if (res.ok) {
@@ -86,7 +86,7 @@ export default function DoctorRadiologies() {
     }
 
     try {
-      const res = await fetch(`http://localhost:3001/doctor/radiologies/${id}/toggle`, {
+      const res = await fetch(`/api/doctor/radiologies/${id}/toggle`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });

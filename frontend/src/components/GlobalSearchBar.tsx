@@ -2,17 +2,18 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, MapPin, ChevronDown, PlusSquare, Stethoscope, TestTube, Pill } from 'lucide-react';
+import { Search, MapPin, ChevronDown, PlusSquare, Stethoscope, TestTube, Pill, Activity } from 'lucide-react';
 
 interface GlobalSearchBarProps {
   placeholder?: string;
   defaultCategory?: string;
+  onLocationChange?: (location: string) => void;
 }
 
-export default function GlobalSearchBar({ placeholder, defaultCategory }: GlobalSearchBarProps) {
+export default function GlobalSearchBar({ placeholder, defaultCategory, onLocationChange }: GlobalSearchBarProps) {
   const [location, setLocation] = useState('Pune');
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState({ doctors: [], hospitals: [], labs: [], pharmacies: [] });
+  const [searchResults, setSearchResults] = useState({ doctors: [], hospitals: [], labs: [], pharmacies: [], radiologies: [] });
   const [isSearching, setIsSearching] = useState(false);
   const [showLocationDropdown, setShowLocationDropdown] = useState(false);
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
@@ -70,8 +71,14 @@ export default function GlobalSearchBar({ placeholder, defaultCategory }: Global
   };
 
   useEffect(() => {
-    detectLocation();
+    // detectLocation();
   }, []);
+
+  useEffect(() => {
+    if (onLocationChange && location !== 'Detecting...' && location.length >= 2) {
+      onLocationChange(location);
+    }
+  }, [location, onLocationChange]);
 
   useEffect(() => {
     if (!showLocationDropdown || location === 'Detecting...' || location.length < 2) {
@@ -96,7 +103,7 @@ export default function GlobalSearchBar({ placeholder, defaultCategory }: Global
       if (searchQuery.length >= 2) {
         setIsSearching(true);
         try {
-          const res = await fetch(`http://localhost:3001/search?city=${encodeURIComponent(location)}&q=${encodeURIComponent(searchQuery)}`);
+          const res = await fetch(`/api/search?city=${encodeURIComponent(location)}&q=${encodeURIComponent(searchQuery)}`);
           if (res.ok) {
             setSearchResults(await res.json());
             setShowSearchDropdown(true);
@@ -107,7 +114,7 @@ export default function GlobalSearchBar({ placeholder, defaultCategory }: Global
           setIsSearching(false);
         }
       } else {
-        setSearchResults({ doctors: [], hospitals: [], labs: [], pharmacies: [] });
+        setSearchResults({ doctors: [], hospitals: [], labs: [], pharmacies: [], radiologies: [] });
         setShowSearchDropdown(false);
       }
     }, 300);
@@ -222,6 +229,7 @@ export default function GlobalSearchBar({ placeholder, defaultCategory }: Global
                               {item.type === 'Hospital' && <PlusSquare className="h-5 w-5 text-blue-600" />}
                               {item.type === 'Laboratory' && <TestTube className="h-5 w-5 text-purple-600" />}
                               {item.type === 'Pharmacy' && <Pill className="h-5 w-5 text-pink-600" />}
+                              {item.type === 'Radiology' && <Activity className="h-5 w-5 text-indigo-600" />}
                             </div>
                             <div>
                               <div className="text-sm font-semibold text-slate-800">{item.name}</div>

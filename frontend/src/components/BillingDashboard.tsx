@@ -76,9 +76,9 @@ export function BillingDashboard() {
     try {
       const token = localStorage.getItem('token');
       const [patRes, tempRes, invRes] = await Promise.all([
-        fetch('http://localhost:3001/billing/patients', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('http://localhost:3001/billing/templates', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('http://localhost:3001/billing/invoices', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/billing/patients', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/billing/templates', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/billing/invoices', { headers: { Authorization: `Bearer ${token}` } }),
       ]);
 
       if (patRes.ok) setPatients(await patRes.json());
@@ -125,7 +125,7 @@ export function BillingDashboard() {
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:3001/billing/templates', {
+      const res = await fetch('/api/billing/templates', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -156,7 +156,7 @@ export function BillingDashboard() {
     if (!confirm('Are you sure you want to delete this template?')) return;
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/billing/templates/${id}`, {
+      const res = await fetch(`/api/billing/templates/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -213,7 +213,7 @@ export function BillingDashboard() {
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:3001/billing/invoices', {
+      const res = await fetch('/api/billing/invoices', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -256,7 +256,7 @@ export function BillingDashboard() {
     if (!confirm('Are you sure you want to delete / void this invoice?')) return;
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/billing/invoices/${id}`, {
+      const res = await fetch(`/api/billing/invoices/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       });

@@ -31,9 +31,9 @@ export default function AppointmentsPage() {
       const headers = { Authorization: `Bearer ${token}` };
       
       const [aptRes, patRes, docRes] = await Promise.all([
-        fetch('http://localhost:3001/receptionist/appointments', { headers }),
-        fetch('http://localhost:3001/receptionist/patients', { headers }),
-        fetch('http://localhost:3001/receptionist/doctors', { headers })
+        fetch('/api/receptionist/appointments', { headers }),
+        fetch('/api/receptionist/patients', { headers }),
+        fetch('/api/receptionist/doctors', { headers })
       ]);
 
       if (aptRes.ok) setAppointments(await aptRes.json());
@@ -59,7 +59,7 @@ export default function AppointmentsPage() {
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:3001/receptionist/appointments', {
+      const res = await fetch('/api/receptionist/appointments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
@@ -87,7 +87,7 @@ export default function AppointmentsPage() {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/receptionist/appointments/${selectedAptId}/vitals`, {
+      const res = await fetch(`/api/receptionist/appointments/${selectedAptId}/vitals`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(vitalsData),

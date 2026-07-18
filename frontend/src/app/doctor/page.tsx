@@ -17,7 +17,7 @@ export default function DoctorDashboard() {
     const fetchAppointments = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:3001/doctor/appointments/today', {
+        const res = await fetch('/api/doctor/appointments/today', {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {

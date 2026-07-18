@@ -32,7 +32,7 @@ export default function PatientPrescriptions() {
       const token = localStorage.getItem('token');
       const headers = { Authorization: `Bearer ${token}` };
       
-      const res = await fetch('http://localhost:3001/patient/prescriptions', { headers });
+      const res = await fetch('/api/patient/prescriptions', { headers });
       if (res.ok) {
         const data = await res.json();
         setPrescriptions(data);
@@ -60,7 +60,7 @@ export default function PatientPrescriptions() {
   const downloadPrescription = async (prescriptionId: string, prescriptionNum: string) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/patient/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
+      const res = await fetch(`/api/patient/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!res.ok) throw new Error();

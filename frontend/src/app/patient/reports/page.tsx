@@ -28,7 +28,7 @@ export default function PatientLabReports() {
       const token = localStorage.getItem('token');
       const headers = { Authorization: `Bearer ${token}` };
       
-      const res = await fetch('http://localhost:3001/patient/lab-reports', { headers });
+      const res = await fetch('/api/patient/lab-reports', { headers });
       if (res.ok) {
         setReports(await res.json());
       } else {

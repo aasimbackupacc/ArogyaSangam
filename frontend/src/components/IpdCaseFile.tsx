@@ -133,7 +133,7 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
   const fetchAdmissionDetails = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/room/ipd/admissions/${admissionId}`, {
+      const res = await fetch(`/api/room/ipd/admissions/${admissionId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -162,9 +162,9 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
     try {
       const token = localStorage.getItem('token');
       const [pharmRes, labRes, radRes] = await Promise.all([
-        fetch('http://localhost:3001/doctor/pharmacies', { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
-        fetch('http://localhost:3001/doctor/laboratories', { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
-        fetch('http://localhost:3001/doctor/radiologies', { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
+        fetch('/api/doctor/pharmacies', { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
+        fetch('/api/doctor/laboratories', { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
+        fetch('/api/doctor/radiologies', { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
       ]);
       if (pharmRes && pharmRes.ok) {
         const pData = await pharmRes.json();
@@ -199,7 +199,7 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
     if (!newNote.trim()) return;
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/doctor/ipd/admissions/${admissionId}/progress-note`, {
+      const res = await fetch(`/api/doctor/ipd/admissions/${admissionId}/progress-note`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -223,7 +223,7 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/doctor/ipd/admissions/${admissionId}/vitals`, {
+      const res = await fetch(`/api/doctor/ipd/admissions/${admissionId}/vitals`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -310,7 +310,7 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
     }
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/doctor/ipd/admissions/${admissionId}/prescription`, {
+      const res = await fetch(`/api/doctor/ipd/admissions/${admissionId}/prescription`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -355,7 +355,7 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
     }
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/doctor/ipd/admissions/${admissionId}/discharge`, {
+      const res = await fetch(`/api/doctor/ipd/admissions/${admissionId}/discharge`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -378,7 +378,7 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
     if (!confirm('Are you sure you want to finalize patient discharge and release the bed?')) return;
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/room/bed/${admission.bedId || admission.bed?.id}/discharge/${admission.id}`, {
+      const res = await fetch(`/api/room/bed/${admission.bedId || admission.bed?.id}/discharge/${admission.id}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -396,7 +396,7 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
   const downloadPrescription = async (prescId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3001/doctor/prescriptions/${prescId}/pdf`, {
+      const res = await fetch(`/api/doctor/prescriptions/${prescId}/pdf`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
