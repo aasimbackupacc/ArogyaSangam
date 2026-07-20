@@ -35,10 +35,8 @@ export class AbdmController {
       await this.abdmService.gatewayPost('/v0.5/users/auth/fetch-modes', requestPayload);
       return { success: true, message: 'Auth initiated, awaiting callback' };
     } catch (error) {
-      this.logger.error('ABDM Gateway error (Mocking success for local dev):', error.message);
-      // For local development, if the sandbox is down or credentials are expired, we mock a success 
-      // so the frontend can still proceed to the OTP screen.
-      return { success: true, message: 'Auth initiated (Mocked), awaiting callback' };
+      this.logger.error('ABDM Gateway real error:', error?.response?.data || error.message);
+      return { success: false, error: 'Failed to communicate with ABDM Gateway' };
     }
   }
 
