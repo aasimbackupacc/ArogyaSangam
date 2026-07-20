@@ -40,7 +40,6 @@ export class AuthController {
 
   @Post('register/patient')
   async registerPatient(@Body() body: {
-    tenantId: string;
     name: string;
     phone: string;
     dob: string;

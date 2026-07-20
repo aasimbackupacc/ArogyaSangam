@@ -91,11 +91,6 @@ export default function RegisterPage() {
       } else if (role === 'PATIENT') {
         endpoint = '/auth/register/patient';
         payload = patientData;
-        if (!patientData.tenantId) {
-          toast.error("Please select a hospital");
-          setLoading(false);
-          return;
-        }
       } else if (role === 'PHARMACY') {
         endpoint = '/auth/register/pharmacy';
         payload = pharmacyData;
