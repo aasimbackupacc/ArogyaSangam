@@ -77,10 +77,17 @@ export class AbdmService {
   /**
    * Fetches the ABDM public certificate for RSA encryption
    */
-  async getPublicKey(): Promise<string> {
+  async getPublicKey(token: string): Promise<string> {
     try {
       // In V3, the cert is fetched from the ABHA API
-      const response = await axios.get(`https://abhasbx.abdm.gov.in/abha/api/v3/profile/public/certificate`);
+      const response = await axios.get(`https://abhasbx.abdm.gov.in/abha/api/v3/profile/public/certificate`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'REQUEST-ID': crypto.randomUUID(),
+          'TIMESTAMP': new Date().toISOString(),
+          'X-CM-ID': 'sbx'
+        }
+      });
       return response.data;
     } catch (error) {
       this.logger.error('Failed to fetch public certificate', error.message);
@@ -92,9 +99,9 @@ export class AbdmService {
   /**
    * Encrypts a string using RSA-OAEP with the Gateway's public key
    */
-  async encrypt(text: string): Promise<string> {
+  async encrypt(text: string, token: string): Promise<string> {
     try {
-      const publicKey = await this.getPublicKey();
+      const publicKey = await this.getPublicKey(token);
       const buffer = Buffer.from(text, 'utf8');
       const encrypted = crypto.publicEncrypt(
         {
@@ -111,55 +118,19 @@ export class AbdmService {
     }
   }
 
-  /**
-   * V3: Init Auth (Search ABHA & Generate OTP)
-   */
   async initAuthV3(abhaNumber: string) {
     const token = await this.getSessionToken();
     const timestamp = new Date().toISOString();
     
-    // 1. Search ABHA (to get loginId index & txnId)
-    const encryptedAbha = await this.encrypt(abhaNumber);
-    const searchPayload = {
-      scope: ["search-abha"],
-      loginHint: "abha-number",
-      loginId: encryptedAbha
-    };
+    // Encrypt the ABHA Number
+    const encryptedAbha = await this.encrypt(abhaNumber, token);
 
-    let searchRes;
-    try {
-      const { data } = await axios.post(`https://abhasbx.abdm.gov.in/abha/api/v3/profile/account/abha/search`, searchPayload, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'REQUEST-ID': crypto.randomUUID(),
-          'TIMESTAMP': timestamp,
-          'X-CM-ID': 'sbx',
-          'Content-Type': 'application/json'
-        }
-      });
-      searchRes = data;
-    } catch (err) {
-      this.logger.error('Search ABHA V3 Failed', err?.response?.data || err.message);
-      throw new Error('Failed to search ABHA on V3 Gateway');
-    }
-
-    // Usually searchRes returns an array. We take the first one.
-    // If we need to request OTP:
-    if (!searchRes || !searchRes[0] || !searchRes[0].txnId) {
-      throw new Error('Invalid search response from V3 Gateway');
-    }
-
-    const txnId = searchRes[0].txnId;
-    const loginIdIndex = searchRes[0].ABHA?.[0]?.index || 1;
-    const encryptedIndex = await this.encrypt(loginIdIndex.toString());
-
-    // 2. Generate OTP
+    // 1. Generate OTP using ABHA Number directly
     const otpPayload = {
       scope: ["abha-login", "mobile-verify"],
-      loginHint: "index",
-      loginId: encryptedIndex,
-      otpSystem: "abdm",
-      txnId: txnId
+      loginHint: "abha-number",
+      loginId: encryptedAbha,
+      otpSystem: "abdm"
     };
 
     let otpRes;
@@ -168,7 +139,7 @@ export class AbdmService {
         headers: {
           'Authorization': `Bearer ${token}`,
           'REQUEST-ID': crypto.randomUUID(),
-          'TIMESTAMP': new Date().toISOString(),
+          'TIMESTAMP': timestamp,
           'X-CM-ID': 'sbx',
           'Content-Type': 'application/json'
         }
