@@ -4,7 +4,7 @@ import { Building2, LayoutDashboard, LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { EditProfileDialog } from '@/components/EditProfileDialog';
 
-export function SuperAdminSidebar() {
+export function SuperAdminSidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -33,6 +33,7 @@ export function SuperAdminSidebar() {
               <Link
                 key={item.path}
                 href={item.path}
+                onClick={() => onClose && onClose()}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 ${
                   isActive 
                     ? 'bg-blue-500/10 text-blue-400 font-semibold shadow-sm' 

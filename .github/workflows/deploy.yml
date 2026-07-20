@@ -3,7 +3,7 @@ name: Deploy Backend to EC2
 on:
   push:
     branches:
-      - main
+      - master
     paths:
       - 'backend/**'
 
@@ -39,3 +39,7 @@ jobs:
             sudo docker stop doctorsaas-backend || true
             sudo docker rm doctorsaas-backend || true
             sudo docker run -d --name doctorsaas-backend --restart unless-stopped -p 3001:3001 --env-file .env doctorsaas-backend
+            
+            # Run database migrations
+            sleep 5
+            sudo docker exec doctorsaas-backend npx prisma db push --accept-data-loss

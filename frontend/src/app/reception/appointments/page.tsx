@@ -149,7 +149,7 @@ export default function AppointmentsPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Date</Label>
                   <Input type="date" required value={bookData.date} onChange={e => setBookData({...bookData, date: e.target.value})} />
@@ -176,7 +176,7 @@ export default function AppointmentsPage() {
             <DialogTitle>Record Patient Vitals</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleVitals} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Height (cm)</Label>
                 <Input required value={vitalsData.height} onChange={e => setVitalsData({...vitalsData, height: e.target.value})} />

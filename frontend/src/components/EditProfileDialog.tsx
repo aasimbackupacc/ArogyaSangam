@@ -304,7 +304,7 @@ export function EditProfileDialog() {
                       )}
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label>Experience (Years)</Label>
                       <Input type="number" value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="e.g. 10" />
@@ -314,7 +314,7 @@ export function EditProfileDialog() {
                       <Input type="number" value={consultationFees} onChange={(e) => setConsultationFees(e.target.value)} placeholder="e.g. 500" />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label>Schedule</Label>
                       <Input value={schedule} onChange={(e) => setSchedule(e.target.value)} placeholder="e.g. Mon-Fri, 9AM-5PM" />
@@ -352,7 +352,7 @@ export function EditProfileDialog() {
 
             {profile.role === 'PATIENT' && (
               <>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Date of Birth</Label>
                     <Input type="date" value={dob} onChange={e => setDob(e.target.value)} />

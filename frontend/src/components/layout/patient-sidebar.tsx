@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Home, Calendar, Stethoscope, LogOut, FileText, Pill, FlaskConical, User } from 'lucide-react';
 
-export function PatientSidebar() {
+export function PatientSidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -28,6 +28,7 @@ export function PatientSidebar() {
       <div className="px-4 pt-6 pb-2">
         <Link 
           href="/"
+          onClick={() => onClose && onClose()}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white py-3 font-semibold shadow-md shadow-violet-200 transition-all"
         >
           <Calendar className="w-5 h-5" />
@@ -42,6 +43,7 @@ export function PatientSidebar() {
               <Link
                 key={item.path}
                 href={item.path}
+                onClick={() => onClose && onClose()}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 ${
                   isActive 
                     ? 'bg-primary/10 text-primary font-semibold shadow-sm shadow-primary/5' 
@@ -58,6 +60,7 @@ export function PatientSidebar() {
       <div className="p-4 border-t border-slate-100 flex flex-col gap-2">
         <Link
           href="/patient/profile"
+          onClick={() => onClose && onClose()}
           className={`flex w-full items-between justify-between rounded-2xl px-3 py-3 text-slate-700 bg-white/40 backdrop-blur-xl border border-slate-200 shadow-sm transition-all duration-300 hover:shadow-md hover:bg-white/60 hover:border-slate-350 group outline-none focus-visible:ring-2 focus-visible:ring-teal-500 relative overflow-hidden`}
         >
           {/* Subtle background glow effect */}

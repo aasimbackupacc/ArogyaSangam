@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Home, Users, LogOut, Bed, BedDouble, Activity, DollarSign, UserCog, CalendarClock } from 'lucide-react';
 
-export function DoctorSidebar() {
+export function DoctorSidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -41,6 +41,7 @@ export function DoctorSidebar() {
               <Link
                 key={item.path}
                 href={item.path}
+                onClick={() => onClose && onClose()}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 ${
                   isActive
                     ? 'bg-primary/10 text-primary font-semibold shadow-sm shadow-primary/5'
@@ -58,6 +59,7 @@ export function DoctorSidebar() {
         {/* Profile Settings — full page navigation */}
         <Link
           href="/doctor/profile"
+          onClick={() => onClose && onClose()}
           className={`flex w-full items-center justify-between rounded-2xl px-3 py-3 transition-all duration-300 group outline-none relative overflow-hidden border
             ${pathname === '/doctor/profile'
               ? 'bg-teal-50 border-teal-200 text-teal-700'

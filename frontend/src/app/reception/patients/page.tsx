@@ -85,7 +85,7 @@ export default function ManagePatientsPage() {
                 <Label>Phone Number</Label>
                 <Input required value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Date of Birth</Label>
                   <Input type="date" required value={formData.dateOfBirth} onChange={e => setFormData({...formData, dateOfBirth: e.target.value})} />

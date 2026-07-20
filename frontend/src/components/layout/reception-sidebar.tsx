@@ -3,7 +3,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Home, Users, Calendar, LogOut, Bed, BedDouble, Activity, DollarSign } from 'lucide-react';
 import { EditProfileDialog } from '@/components/EditProfileDialog';
 
-export function ReceptionSidebar() {
+export function ReceptionSidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -37,6 +37,7 @@ export function ReceptionSidebar() {
               <Link
                 key={item.path}
                 href={item.path}
+                onClick={() => onClose && onClose()}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 ${
                   isActive 
                     ? 'bg-primary/10 text-primary font-semibold shadow-sm shadow-primary/5' 

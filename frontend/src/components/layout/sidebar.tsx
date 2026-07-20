@@ -3,7 +3,7 @@ import { usePathname } from 'next/navigation';
 import { Users, UserPlus, LayoutDashboard, LogOut, Bed, BedDouble, Activity, DollarSign, UserCog } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-export function Sidebar() {
+export function Sidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -37,6 +37,7 @@ export function Sidebar() {
               <Link
                 key={item.path}
                 href={item.path}
+                onClick={() => onClose && onClose()}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 ${
                   isActive 
                     ? 'bg-primary/10 text-primary font-semibold shadow-sm shadow-primary/5' 
@@ -53,6 +54,7 @@ export function Sidebar() {
       <div className="p-4 border-t border-slate-100 flex flex-col gap-2">
         <Link
           href="/admin/profile"
+          onClick={() => onClose && onClose()}
           className={`flex w-full items-center justify-between rounded-2xl px-3 py-3 transition-all duration-300 group outline-none relative overflow-hidden border
             ${pathname === '/admin/profile'
               ? 'bg-primary/5 border-primary/20 text-primary'
