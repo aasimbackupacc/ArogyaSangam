@@ -30,14 +30,20 @@ export class AbdmService {
 
     try {
       this.logger.log('Fetching new ABDM Gateway session token...');
-      // The session API always remains at the base gateway v0.5 endpoint
-      const response = await axios.post('https://dev.abdm.gov.in/gateway/v0.5/sessions', {
+      const response = await axios.post(`${this.GATEWAY_URL}/sessions`, {
         clientId: this.CLIENT_ID,
         clientSecret: this.CLIENT_SECRET,
+        grantType: 'client_credentials'
+      }, {
+        headers: {
+          'REQUEST-ID': crypto.randomUUID(),
+          'TIMESTAMP': new Date().toISOString(),
+          'X-CM-ID': 'sbx',
+          'Content-Type': 'application/json'
+        }
       });
 
       this.sessionToken = response.data.accessToken;
-      // Tokens usually expire in a few hours, set expiry to 2 hours from now
       this.tokenExpiry = new Date(new Date().getTime() + 2 * 60 * 60 * 1000);
       
       this.logger.log('Successfully acquired new session token');
@@ -73,9 +79,8 @@ export class AbdmService {
    */
   async getPublicKey(): Promise<string> {
     try {
-      // In V3, the cert is usually fetched from a public endpoint
-      // Using a known fallback for dev environment or fetching dynamically
-      const response = await axios.get(`${this.GATEWAY_URL}/profile/public/certificate`);
+      // In V3, the cert is fetched from the ABHA API
+      const response = await axios.get(`https://abhasbx.abdm.gov.in/abha/api/v3/profile/public/certificate`);
       return response.data;
     } catch (error) {
       this.logger.error('Failed to fetch public certificate', error.message);
@@ -123,7 +128,7 @@ export class AbdmService {
 
     let searchRes;
     try {
-      const { data } = await axios.post(`${this.GATEWAY_URL}/profile/account/abha/search`, searchPayload, {
+      const { data } = await axios.post(`https://abhasbx.abdm.gov.in/abha/api/v3/profile/account/abha/search`, searchPayload, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'REQUEST-ID': crypto.randomUUID(),
@@ -157,8 +162,9 @@ export class AbdmService {
       txnId: txnId
     };
 
+    let otpRes;
     try {
-      const { data } = await axios.post(`${this.GATEWAY_URL}/profile/login/request/otp`, otpPayload, {
+      const { data } = await axios.post(`https://abhasbx.abdm.gov.in/abha/api/v3/profile/login/request/otp`, otpPayload, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'REQUEST-ID': crypto.randomUUID(),
