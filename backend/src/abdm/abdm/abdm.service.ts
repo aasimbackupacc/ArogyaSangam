@@ -88,7 +88,11 @@ export class AbdmService {
           'X-CM-ID': 'sbx'
         }
       });
-      return response.data;
+      const keyString = response.data.publicKey || response.data;
+      if (typeof keyString === 'string' && !keyString.includes('BEGIN PUBLIC KEY')) {
+        return `-----BEGIN PUBLIC KEY-----\n${keyString}\n-----END PUBLIC KEY-----`;
+      }
+      return keyString;
     } catch (error) {
       this.logger.error('Failed to fetch public certificate', error.message);
       // Fallback placeholder to prevent crash during development if endpoint changes
@@ -107,7 +111,7 @@ export class AbdmService {
         {
           key: publicKey,
           padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
-          oaepHash: 'sha256',
+          oaepHash: 'sha1',
         },
         buffer
       );
