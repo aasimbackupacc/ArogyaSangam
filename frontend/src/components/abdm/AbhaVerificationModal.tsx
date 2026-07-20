@@ -26,7 +26,7 @@ export function AbhaVerificationModal({ isOpen, onClose, onSuccess }: AbhaVerifi
     
     setIsLoading(true);
     try {
-      const res = await fetch('http://localhost:3001/abdm/init-auth', {
+      const res = await fetch('/api/abdm/init-auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ abhaNumber }),
