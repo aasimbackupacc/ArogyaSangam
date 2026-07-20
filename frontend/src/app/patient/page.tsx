@@ -9,7 +9,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
-import { Download } from 'lucide-react';
+import { Download, ShieldCheck } from 'lucide-react';
+import { AbhaVerificationModal } from '@/components/abdm/AbhaVerificationModal';
 
 const formatTime12h = (time24?: string) => {
   if (!time24) return '';
@@ -31,6 +32,9 @@ export default function PatientDashboard() {
   const [isBookOpen, setIsBookOpen] = useState(false);
   const [bookData, setBookData] = useState({ doctorId: '', date: '', time: '', reason: '' });
   
+  // ABDM State
+  const [isAbhaModalOpen, setIsAbhaModalOpen] = useState(false);
+
   // Tabs State
   const [activeTab, setActiveTab] = useState<'upcoming' | 'history'>('upcoming');
 
@@ -115,9 +119,17 @@ export default function PatientDashboard() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
+      <AbhaVerificationModal 
+        isOpen={isAbhaModalOpen} 
+        onClose={() => setIsAbhaModalOpen(false)} 
+        onSuccess={(abha) => {
+          setProfile({ ...profile, abhaNumber: abha });
+          fetchData();
+        }} 
+      />
+
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold text-slate-900">Welcome, {profile?.name}</h1>
-
       </div>
 
       <div className="grid md:grid-cols-3 gap-6">
@@ -159,6 +171,26 @@ export default function PatientDashboard() {
                   return age >= 0 ? age : 0;
                 })()} yrs, <span className="capitalize">{profile?.gender ? profile.gender.toLowerCase() : 'Not specified'}</span>
               </p>
+            </div>
+            
+            <div className="pt-4 border-t border-slate-100">
+              {profile?.abhaNumber ? (
+                <div className="bg-emerald-50 text-emerald-700 p-3 rounded-lg flex items-center justify-between border border-emerald-100">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider opacity-80">ABHA Number</p>
+                    <p className="font-mono font-medium">{profile.abhaNumber}</p>
+                  </div>
+                  <ShieldCheck className="h-6 w-6 opacity-70" />
+                </div>
+              ) : (
+                <Button 
+                  onClick={() => setIsAbhaModalOpen(true)}
+                  className="w-full bg-orange-500 hover:bg-orange-600 text-white shadow-sm flex items-center gap-2"
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  Link ABHA Account
+                </Button>
+              )}
             </div>
             <div>
               <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Blood Group</p>

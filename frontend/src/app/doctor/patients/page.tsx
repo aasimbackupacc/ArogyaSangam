@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { Search, Stethoscope, Plus, Phone, Droplets, MapPin, CalendarDays, User, Loader2, X } from 'lucide-react';
+import { Search, Stethoscope, Plus, Phone, Droplets, MapPin, CalendarDays, User, Loader2, X, FileText } from 'lucide-react';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -71,6 +71,7 @@ export default function DoctorPatientsPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [formData, setFormData] = useState({ name: '', phone: '', dateOfBirth: '', gender: '', address: '', bloodGroup: '' });
   const [selected, setSelected] = useState<any | null>(null);
+  const [requestingHI, setRequestingHI] = useState(false);
 
   const fetchPatients = async () => {
     try {
@@ -95,6 +96,37 @@ export default function DoctorPatientsPage() {
         router.push(`/doctor/consultation/${appt.id}`);
       } else { toast.error('Failed to start consultation'); setConsultingId(null); }
     } catch { toast.error('Network Error'); setConsultingId(null); }
+  };
+
+  const handleRequestHistory = async (patient: any) => {
+    if (!patient.abhaNumber) {
+      toast.error('Patient does not have a linked ABHA number.');
+      return;
+    }
+    
+    setRequestingHI(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/abdm/hiu/request-history', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ 
+          patientAbha: patient.abhaNumber, 
+          doctorId: 'current_doctor', // In real app, derived from token
+          purpose: 'Consultation' 
+        }),
+      });
+      
+      if (res.ok) {
+        toast.success("Consent request sent to patient's ABHA app.");
+      } else {
+        toast.error('Failed to initiate consent request.');
+      }
+    } catch (e) {
+      toast.error('Network Error during HI Request.');
+    } finally {
+      setRequestingHI(false);
+    }
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -316,7 +348,21 @@ export default function DoctorPatientsPage() {
               )}
 
               {/* Divider */}
-              <div className="border-t border-slate-100 pt-3">
+              <div className="border-t border-slate-100 pt-3 space-y-3">
+                {selected.abhaNumber && (
+                  <Button
+                    onClick={() => handleRequestHistory(selected)}
+                    disabled={requestingHI}
+                    className="w-full h-12 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold rounded-2xl flex items-center justify-center gap-2 shadow-sm transition-all text-sm border border-emerald-200"
+                  >
+                    {requestingHI ? (
+                      <><Loader2 className="h-4 w-4 animate-spin" /> Requesting Consent…</>
+                    ) : (
+                      <><FileText className="h-4 w-4" /> Request ABDM History</>
+                    )}
+                  </Button>
+                )}
+
                 <Button
                   onClick={() => { setSelected(null); handleConsult(selected.id); }}
                   disabled={consultingId === selected.id}
