@@ -16,27 +16,12 @@ export class AbdmController {
   async initAuth(@Body() payload: { abhaNumber: string }) {
     this.logger.log(`Initiating Auth for ABHA: ${payload.abhaNumber}`);
     
-    const requestPayload = {
-      requestId: crypto.randomUUID(),
-      timestamp: new Date().toISOString(),
-      query: {
-        id: payload.abhaNumber,
-        purpose: 'LINK',
-        authMode: 'MOBILE_OTP',
-        requester: {
-          type: 'HIP',
-          id: process.env.ABDM_CLIENT_ID
-        }
-      }
-    };
-
-    // Make the call to the gateway
     try {
-      await this.abdmService.gatewayPost('/v0.5/users/auth/fetch-modes', requestPayload);
-      return { success: true, message: 'Auth initiated, awaiting callback' };
+      const response = await this.abdmService.initAuthV3(payload.abhaNumber);
+      return response;
     } catch (error) {
-      this.logger.error('ABDM Gateway real error:', error?.response?.data || error.message);
-      return { success: false, error: 'Failed to communicate with ABDM Gateway' };
+      this.logger.error('ABDM Gateway V3 error:', error.message);
+      return { success: false, error: 'Failed to communicate with ABDM Gateway V3' };
     }
   }
 
