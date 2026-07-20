@@ -30,7 +30,8 @@ export class AbdmService {
 
     try {
       this.logger.log('Fetching new ABDM Gateway session token...');
-      const response = await axios.post(`${this.GATEWAY_URL}/sessions`, {
+      // The session API always remains at the base gateway v0.5 endpoint
+      const response = await axios.post('https://dev.abdm.gov.in/gateway/v0.5/sessions', {
         clientId: this.CLIENT_ID,
         clientSecret: this.CLIENT_SECRET,
       });
