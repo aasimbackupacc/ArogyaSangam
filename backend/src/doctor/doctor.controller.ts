@@ -26,8 +26,13 @@ export class DoctorController {
   }
 
   @Get('appointments/today')
-  getTodaysAppointments(@CurrentUser() user: any) {
-    return this.doctorService.getTodaysAppointments(user.tenantId, user.id);
+  getTodaysAppointments(@CurrentUser() user: any, @Query('date') dateString?: string) {
+    return this.doctorService.getTodaysAppointments(user.tenantId, user.id, dateString);
+  }
+
+  @Get('appointments/status')
+  getAppointmentStatuses(@CurrentUser() user: any) {
+    return this.doctorService.getAppointmentStatuses(user.tenantId, user.id);
   }
 
   @Post('patients/:patientId/walkin')

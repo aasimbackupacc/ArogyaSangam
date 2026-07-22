@@ -48,23 +48,41 @@ export class DoctorService {
     });
   }
 
-  async getTodaysAppointments(tenantId: string, userId: string) {
+  async getTodaysAppointments(tenantId: string, userId: string, dateString?: string) {
     const doctor = await this.getDoctorByUserId(tenantId, userId);
     
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    let targetDate = new Date();
+    if (dateString) {
+      targetDate = new Date(dateString);
+    }
+    targetDate.setHours(0, 0, 0, 0);
 
     return this.prisma.appointment.findMany({
       where: {
         tenantId,
         doctorId: doctor.id,
-        date: { gte: today, lt: new Date(today.getTime() + 24 * 60 * 60 * 1000) },
+        date: { gte: targetDate, lt: new Date(targetDate.getTime() + 24 * 60 * 60 * 1000) },
       },
       include: {
         patient: true,
         vitals: true,
       },
       orderBy: { date: 'asc' }
+    });
+  }
+
+  async getAppointmentStatuses(tenantId: string, userId: string) {
+    const doctor = await this.getDoctorByUserId(tenantId, userId);
+    
+    return this.prisma.appointment.findMany({
+      where: {
+        tenantId,
+        doctorId: doctor.id,
+      },
+      select: {
+        date: true,
+        status: true,
+      }
     });
   }
 
