@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import GlobalSearchBar from '@/components/GlobalSearchBar';
+import Footer from '@/components/Footer';
 
 export default function Home() {
 
@@ -268,6 +269,7 @@ export default function Home() {
         </div>
       </section>
 
+      <Footer />
     </div>
   );
 }

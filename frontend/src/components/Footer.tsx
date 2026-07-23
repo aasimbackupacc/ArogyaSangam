@@ -1,0 +1,211 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight, Heart, PlusSquare } from "lucide-react";
+import { motion } from "framer-motion";
+
+export default function Footer() {
+  return (
+    <footer 
+      className="relative w-full text-slate-600 font-sans mt-auto" 
+      style={{ background: 'linear-gradient(180deg, #F8FCFB 0%, #EEF8F6 100%)', borderTop: '1px solid rgba(0,0,0,.06)' }}
+    >
+      {/* Ready to Digitize Your Hospital? */}
+      <div className="max-w-[1400px] mx-auto px-6 lg:px-10 py-16 lg:py-20 border-b border-black/5">
+        <div className="flex flex-col lg:flex-row items-center justify-between gap-8 bg-white p-8 lg:p-12 rounded-[2rem] shadow-sm border border-slate-100 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-[#1B8D7A]/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4"></div>
+          
+          <div className="relative z-10 max-w-2xl text-center lg:text-left">
+            <h2 className="text-3xl lg:text-4xl font-extrabold text-[#102A43] mb-4 leading-tight">
+              Ready to Digitize Your Hospital?
+            </h2>
+            <p className="text-lg text-slate-500 mb-0">
+              Transform your healthcare operations with DuoCare HMS.<br className="hidden lg:block"/>
+              Book a free demo today and experience the future of healthcare.
+            </p>
+          </div>
+          
+          <div className="relative z-10 flex flex-col sm:flex-row items-center gap-4 w-full lg:w-auto">
+            <Link href="/register" className="w-full sm:w-auto">
+               <button className="w-full sm:w-auto px-8 py-3.5 bg-[#1B8D7A] hover:bg-[#26A69A] text-white font-semibold rounded-xl transition-all hover:-translate-y-0.5 shadow-lg shadow-[#1B8D7A]/20 whitespace-nowrap">
+                 Start Free Trial
+               </button>
+            </Link>
+            <Link href="/demo" className="w-full sm:w-auto">
+               <button className="w-full sm:w-auto px-8 py-3.5 bg-white text-[#102A43] border border-slate-200 hover:border-[#26A69A] hover:text-[#1B8D7A] hover:bg-[#E7F7F4] font-semibold rounded-xl transition-all hover:-translate-y-0.5 whitespace-nowrap">
+                 Book a Demo
+               </button>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Footer Content */}
+      <div className="max-w-[1400px] mx-auto px-6 lg:px-10 py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8">
+        
+        {/* Links Columns */}
+        <div className="lg:col-span-8 grid grid-cols-2 md:grid-cols-4 gap-8">
+          {/* Brand */}
+          <div className="flex flex-col">
+            <div className="flex items-center gap-2 mb-6">
+              <div className="bg-[#1B8D7A] p-2 rounded-xl text-white">
+                <PlusSquare className="h-6 w-6" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-xl font-bold leading-none text-[#102A43]">DuoCare</span>
+              </div>
+            </div>
+            <p className="text-sm text-slate-500 font-medium leading-relaxed mb-6">
+              Hospital Management System
+            </p>
+            
+            <div className="mt-auto pt-6 border-t border-black/5">
+              <div className="text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wider">Powered by</div>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-lg bg-black flex items-center justify-center p-1.5 shadow-md shrink-0">
+                  <img src="/duocore-logo.png" alt="DuoCore Software" className="w-full h-full object-contain" />
+                </div>
+                <div>
+                  <div className="text-[13px] font-bold text-[#102A43] leading-none mb-1">DUOCORE SOFTWARE</div>
+                  <div className="text-[10px] text-slate-500 font-medium mb-1">Building Intelligent Software for Healthcare</div>
+                  <a href="https://www.duocoresoftware.com" target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-[#1B8D7A] hover:text-[#26A69A] transition-colors block">www.duocoresoftware.com</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Product */}
+          <div>
+            <h4 className="font-bold text-[#102A43] mb-6">Product</h4>
+            <ul className="space-y-4 text-sm font-medium">
+              <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Features</Link></li>
+              <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Modules</Link></li>
+              <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Pricing</Link></li>
+              <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Resources</Link></li>
+            </ul>
+          </div>
+
+          {/* Company */}
+          <div>
+            <h4 className="font-bold text-[#102A43] mb-6">Company</h4>
+            <ul className="space-y-4 text-sm font-medium">
+              <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">About Us</Link></li>
+              <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Careers</Link></li>
+              <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Blogs</Link></li>
+            </ul>
+          </div>
+
+          {/* Support */}
+          <div>
+            <h4 className="font-bold text-[#102A43] mb-6">Support</h4>
+            <ul className="space-y-4 text-sm font-medium">
+              <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Help Center</Link></li>
+              <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Contact Us</Link></li>
+              <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Privacy Policy</Link></li>
+              <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Terms of Service</Link></li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Contact Card */}
+        <div className="lg:col-span-4">
+          <div className="bg-white/60 backdrop-blur-md p-8 rounded-3xl border border-white shadow-xl shadow-slate-200/50 flex flex-col gap-6 relative overflow-hidden">
+             <div className="absolute -top-10 -right-10 w-32 h-32 bg-[#E7F7F4] rounded-full blur-2xl"></div>
+             
+             <h3 className="text-xl font-bold text-[#102A43] relative z-10">Contact Us</h3>
+             
+             <div className="flex flex-col gap-4 relative z-10">
+               <div>
+                 <div className="text-xs text-slate-400 font-semibold mb-1.5 uppercase tracking-wider">Email</div>
+                 <a href="mailto:info@duocoresoftware.com" className="flex items-center gap-2 text-[15px] font-medium text-slate-700 hover:text-[#1B8D7A] transition-colors">
+                   <span className="text-lg">📧</span> info@duocoresoftware.com
+                 </a>
+               </div>
+               <div>
+                 <div className="text-xs text-slate-400 font-semibold mb-1.5 uppercase tracking-wider">Phone</div>
+                 <a href="tel:+919970359386" className="flex items-center gap-2 text-[15px] font-medium text-slate-700 hover:text-[#1B8D7A] transition-colors">
+                   <span className="text-lg">📞</span> +91 99703 59386
+                 </a>
+               </div>
+               <div>
+                 <div className="text-xs text-slate-400 font-semibold mb-1.5 uppercase tracking-wider">Website</div>
+                 <a href="https://www.duocoresoftware.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-[15px] font-medium text-slate-700 hover:text-[#1B8D7A] transition-colors">
+                   <span className="text-lg">🌐</span> www.duocoresoftware.com
+                 </a>
+               </div>
+             </div>
+
+             <Link href="/demo" className="relative z-10 mt-2">
+               <button className="w-full py-3.5 bg-[#102A43] hover:bg-[#1B8D7A] text-white font-semibold rounded-xl flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5">
+                 Book a Free Demo <ArrowRight className="h-4 w-4" />
+               </button>
+             </Link>
+
+             <div className="mt-4 pt-6 border-t border-black/5 relative z-10">
+               <div className="text-xs text-slate-400 font-semibold mb-4 uppercase tracking-wider">Follow Us</div>
+               <div className="flex items-center gap-3">
+                 {[
+                   { icon: <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>, name: 'Instagram', url: '#', color: 'text-[#E1306C]', hover: 'hover:bg-[#E1306C] hover:text-white hover:border-[#E1306C]' },
+                   { icon: <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>, name: 'Facebook', url: '#', color: 'text-[#1877F2]', hover: 'hover:bg-[#1877F2] hover:text-white hover:border-[#1877F2]' },
+                   { icon: <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>, name: 'LinkedIn', url: '#', color: 'text-[#0A66C2]', hover: 'hover:bg-[#0A66C2] hover:text-white hover:border-[#0A66C2]' },
+                   { icon: <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>, name: 'WhatsApp', url: 'https://wa.me/919970359386', color: 'text-[#25D366]', hover: 'hover:bg-[#25D366] hover:text-white hover:border-[#25D366]' }
+                 ].map((social, i) => (
+                   <motion.a 
+                     key={i}
+                     href={social.url}
+                     target={social.name === 'WhatsApp' ? '_blank' : '_self'}
+                     rel={social.name === 'WhatsApp' ? 'noopener noreferrer' : ''}
+                     whileHover={{ scale: 1.1 }}
+                     className={`w-10 h-10 rounded-full bg-white/50 border border-white flex items-center justify-center shadow-sm hover:shadow-md transition-colors backdrop-blur-sm ${social.color} ${social.hover}`}
+                     title={social.name}
+                   >
+                     {social.icon}
+                   </motion.a>
+                 ))}
+               </div>
+             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Floating WhatsApp Button */}
+      <div className="fixed bottom-6 right-6 z-50 flex items-center group">
+        <div className="absolute right-full mr-4 bg-white px-3 py-2 rounded-lg text-sm font-semibold text-[#102A43] shadow-[0_4px_20px_-4px_rgba(0,0,0,0.1)] border border-slate-100 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none before:content-[''] before:absolute before:right-[-6px] before:top-1/2 before:-translate-y-1/2 before:border-t-[6px] before:border-t-transparent before:border-b-[6px] before:border-b-transparent before:border-l-[6px] before:border-l-white">
+          <div className="text-xs text-slate-400 font-semibold mb-0.5">Need Help?</div>
+          <div className="text-[13px]">Chat with us</div>
+        </div>
+        <a 
+          href="https://wa.me/919970359386" 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="w-[60px] h-[60px] bg-[#25D366] rounded-full flex items-center justify-center text-white shadow-lg shadow-[#25D366]/30 hover:shadow-xl hover:shadow-[#25D366]/40 transition-all hover:scale-110 relative"
+        >
+          {/* Custom pulse animation element */}
+          <div className="absolute inset-0 rounded-full bg-[#25D366] opacity-75 animate-[ping_3s_ease-in-out_infinite]"></div>
+          <svg className="relative z-10" viewBox="0 0 24 24" width="30" height="30" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+        </a>
+      </div>
+
+      {/* Final Bottom Strip */}
+      <div className="border-t border-black/5 bg-[#F7FBFA]/50">
+        <div className="max-w-[1400px] mx-auto px-6 lg:px-10 py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-medium text-slate-500">
+          <div className="flex items-center gap-2">
+            <span>© 2026 DuoCare HMS</span>
+            <span className="hidden md:inline-block w-1 h-1 rounded-full bg-slate-300"></span>
+            <span>Powered by DuoCore Software</span>
+          </div>
+          
+          <div className="flex items-center gap-4 lg:gap-6">
+            <Link href="#" className="hover:text-[#1B8D7A] transition-colors">Privacy Policy</Link>
+            <Link href="#" className="hover:text-[#1B8D7A] transition-colors">Terms</Link>
+            <Link href="#" className="hover:text-[#1B8D7A] transition-colors">Cookies</Link>
+          </div>
+          
+          <div className="flex items-center gap-1.5">
+            Made with <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500 inline-block" /> in India
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}

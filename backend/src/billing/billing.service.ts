@@ -72,8 +72,19 @@ export class BillingService {
   }
 
   async createInvoice(tenantId: string, data: any) {
-    const count = await this.prisma.bill.count({ where: { tenantId } });
-    const billNumber = `INV-${10001 + count}`;
+    const lastBill = await this.prisma.bill.findFirst({
+      where: { tenantId },
+      orderBy: { createdAt: 'desc' },
+    });
+    
+    let nextNum = 10001;
+    if (lastBill && lastBill.billNumber && lastBill.billNumber.startsWith('INV-')) {
+      const numPart = parseInt(lastBill.billNumber.replace('INV-', ''), 10);
+      if (!isNaN(numPart)) {
+         nextNum = numPart + 1;
+      }
+    }
+    const billNumber = `INV-${nextNum}`;
 
     return this.prisma.bill.create({
       data: {

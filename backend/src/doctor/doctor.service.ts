@@ -198,8 +198,9 @@ export class DoctorService {
 
     if (!appointment) throw new NotFoundException('Appointment not found');
 
-    return this.prisma.$transaction(async (prisma) => {
-      // Update Appointment with visit details and COMPLETED status
+    try {
+      return await this.prisma.$transaction(async (prisma) => {
+        // Update Appointment with visit details and COMPLETED status
       await prisma.appointment.update({
         where: { id: appointmentId },
         data: {
@@ -253,7 +254,7 @@ export class DoctorService {
         diagnosisNotes: data.diagnosis || null,
         clinicalNotes: data.notes || null,
         advice: data.advice || null,
-        followUpDate: data.followUpDate ? new Date(data.followUpDate) : null,
+        followUpDate: data.followUpDate ? (data.followUpDate.includes('/') ? new Date(data.followUpDate.split('/').reverse().join('-')) : new Date(data.followUpDate)) : null,
       };
 
       if (prescription) {
@@ -314,6 +315,10 @@ export class DoctorService {
 
       return prescription;
     });
+    } catch (err: any) {
+      require('fs').writeFileSync('/tmp/err.log', err.stack || err.message || String(err));
+      throw err;
+    }
   }
 
   async upsertPrescriptionDraft(tenantId: string, userId: string, appointmentId: string, data: any) {
@@ -381,7 +386,7 @@ export class DoctorService {
         diagnosisNotes: data.diagnosis || null,
         clinicalNotes: data.notes || null,
         advice: data.advice || null,
-        followUpDate: data.followUpDate ? new Date(data.followUpDate) : null,
+        followUpDate: data.followUpDate ? (data.followUpDate.includes('/') ? new Date(data.followUpDate.split('/').reverse().join('-')) : new Date(data.followUpDate)) : null,
       };
 
       if (prescription) {
