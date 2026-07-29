@@ -11,7 +11,7 @@ export class PatientService {
 
   private async getPatientByUserId(tenantId: string, userId: string) {
     const patient = await this.prisma.patient.findUnique({
-      where: { userId, tenantId },
+      where: { userId },
       include: { user: { select: { phone: true } } }
     });
     if (!patient) throw new NotFoundException('Patient profile not found');
@@ -65,7 +65,7 @@ export class PatientService {
     const patient = await this.getPatientByUserId(tenantId, userId);
 
     return this.prisma.prescription.findMany({
-      where: { tenantId, patientId: patient.id },
+      where: { patientId: patient.id }, // Removed tenantId filter so patients see prescriptions across all hospitals
       include: {
         doctor: { select: { name: true, specialization: true } },
         appointment: { select: { date: true } },
@@ -80,7 +80,7 @@ export class PatientService {
     const patient = await this.getPatientByUserId(tenantId, userId);
 
     const prescription = await this.prisma.prescription.findFirst({
-      where: { id: prescriptionId, tenantId, patientId: patient.id },
+      where: { id: prescriptionId, patientId: patient.id }, // Removed tenantId filter
       include: {
         medicines: true,
         tests: true,
@@ -130,8 +130,7 @@ export class PatientService {
     return this.prisma.labReport.findMany({
       where: {
         prescription: {
-          tenantId,
-          patientId: patient.id
+          patientId: patient.id // Removed tenantId filter
         }
       },
       include: {

@@ -18,7 +18,8 @@ import {
   ChevronUp,
   FileText,
   Activity,
-  AlertCircle
+  AlertCircle,
+  Eye
 } from 'lucide-react';
 
 export default function PatientPrescriptions() {
@@ -76,6 +77,22 @@ export default function PatientPrescriptions() {
       toast.success('Prescription PDF downloaded');
     } catch (e) {
       toast.error('Failed to download PDF');
+    }
+  };
+
+  const viewPrescription = async (prescriptionId: string) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/patient/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error();
+      
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      window.open(url, '_blank');
+    } catch (e) {
+      toast.error('Failed to view PDF');
     }
   };
 
@@ -180,6 +197,12 @@ export default function PatientPrescriptions() {
                       ) : (
                         <>View Details <ChevronDown className="w-4 h-4" /></>
                       )}
+                    </Button>
+                    <Button 
+                      onClick={() => viewPrescription(pres.id)}
+                      className="flex-1 md:flex-initial bg-indigo-600 hover:bg-indigo-700 text-white gap-2 font-semibold shadow-md rounded-xl transition-all hover:scale-105 active:scale-95"
+                    >
+                      <Eye className="w-4 h-4" /> View PDF
                     </Button>
                     <Button 
                       onClick={() => downloadPrescription(pres.id, pres.prescriptionNumber)}

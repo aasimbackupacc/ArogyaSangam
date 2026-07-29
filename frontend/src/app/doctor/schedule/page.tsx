@@ -48,7 +48,7 @@ export default function DoctorSchedulePage() {
             setEndTime(config.endTime || '17:00');
             setSlotDuration(config.slotDuration?.toString() || '30');
           } catch (e) {
-            console.error('Failed to parse schedule JSON');
+            console.warn('Schedule is not in JSON format, using default values');
           }
         }
       }
