@@ -10,7 +10,8 @@ import {
   Lock,
   Eye,
   EyeOff,
-  ArrowRight
+  ArrowRight,
+  ArrowLeft
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -79,7 +80,12 @@ export default function LoginPage() {
       <div className="w-full max-w-[480px] relative z-10">
         
         {/* Login Card */}
-        <div className="w-full bg-white rounded-[2rem] shadow-2xl p-8 sm:p-12">
+        <div className="w-full bg-white rounded-[2rem] shadow-2xl p-8 sm:p-12 relative">
+          
+          <Link href="/" className="absolute top-6 left-6 p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors" title="Back to Home">
+            <ArrowLeft className="w-5 h-5" />
+          </Link>
+
           <div className="text-center mb-8">
             <h2 className="text-2xl font-bold text-slate-900 mb-2">Welcome Back!</h2>
             <p className="text-slate-500 text-sm">Sign in to continue to your account</p>
