@@ -7,19 +7,18 @@ import { motion } from "framer-motion";
 export default function Footer() {
   return (
     <footer 
-      className="relative w-full text-slate-600 font-sans mt-auto" 
-      style={{ background: 'linear-gradient(180deg, #F8FCFB 0%, #EEF8F6 100%)', borderTop: '1px solid rgba(0,0,0,.06)' }}
+      className="relative w-full text-muted-foreground font-sans mt-auto bg-slate-50 dark:bg-background border-t border-border"
     >
       {/* Ready to Digitize Your Hospital? */}
       <div className="max-w-[1400px] mx-auto px-6 lg:px-10 py-16 lg:py-20 border-b border-black/5">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-8 bg-white p-8 lg:p-12 rounded-[2rem] shadow-sm border border-slate-100 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-[#1B8D7A]/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4"></div>
+        <div className="flex flex-col lg:flex-row items-center justify-between gap-8 bg-card p-8 lg:p-12 rounded-[2rem] shadow-sm border border-border relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4"></div>
           
           <div className="relative z-10 max-w-2xl text-center lg:text-left">
-            <h2 className="text-3xl lg:text-4xl font-extrabold text-[#102A43] mb-4 leading-tight">
+            <h2 className="text-3xl lg:text-4xl font-extrabold text-card-foreground mb-4 leading-tight">
               Ready to Digitize Your Hospital?
             </h2>
-            <p className="text-lg text-slate-500 mb-0">
+            <p className="text-lg text-muted-foreground mb-0">
               Transform your healthcare operations with DuoCare HMS.<br className="hidden lg:block"/>
               Book a free demo today and experience the future of healthcare.
             </p>
@@ -32,7 +31,7 @@ export default function Footer() {
                </button>
             </Link>
             <Link href="/demo" className="w-full sm:w-auto">
-               <button className="w-full sm:w-auto px-8 py-3.5 bg-white text-[#102A43] border border-slate-200 hover:border-[#26A69A] hover:text-[#1B8D7A] hover:bg-[#E7F7F4] font-semibold rounded-xl transition-all hover:-translate-y-0.5 whitespace-nowrap">
+               <button className="w-full sm:w-auto px-8 py-3.5 bg-background text-foreground border border-border hover:border-primary hover:text-primary hover:bg-primary/5 font-semibold rounded-xl transition-all hover:-translate-y-0.5 whitespace-nowrap">
                  Book a Demo
                </button>
             </Link>
@@ -52,10 +51,10 @@ export default function Footer() {
                 <PlusSquare className="h-6 w-6" />
               </div>
               <div className="flex flex-col">
-                <span className="text-xl font-bold leading-none text-[#102A43]">DuoCare</span>
+                <span className="text-xl font-bold leading-none text-foreground">DuoCare</span>
               </div>
             </div>
-            <p className="text-sm text-slate-500 font-medium leading-relaxed mb-6">
+            <p className="text-sm text-muted-foreground font-medium leading-relaxed mb-6">
               Hospital Management System
             </p>
             
@@ -66,8 +65,8 @@ export default function Footer() {
                   <img src="/duocore-logo.png" alt="DuoCore Software" className="w-full h-full object-contain" />
                 </div>
                 <div>
-                  <div className="text-[13px] font-bold text-[#102A43] leading-none mb-1">DUOCORE SOFTWARE</div>
-                  <div className="text-[10px] text-slate-500 font-medium mb-1">Building Intelligent Software for Healthcare</div>
+                  <div className="text-[13px] font-bold text-foreground leading-none mb-1">DUOCORE SOFTWARE</div>
+                  <div className="text-[10px] text-muted-foreground font-medium mb-1">Building Intelligent Software for Healthcare</div>
                   <a href="https://www.duocoresoftware.com" target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-[#1B8D7A] hover:text-[#26A69A] transition-colors block">www.duocoresoftware.com</a>
                 </div>
               </div>
@@ -76,7 +75,7 @@ export default function Footer() {
 
           {/* Product */}
           <div>
-            <h4 className="font-bold text-[#102A43] mb-6">Product</h4>
+            <h4 className="font-bold text-foreground mb-6">Product</h4>
             <ul className="space-y-4 text-sm font-medium">
               <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Features</Link></li>
               <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Modules</Link></li>
@@ -87,7 +86,7 @@ export default function Footer() {
 
           {/* Company */}
           <div>
-            <h4 className="font-bold text-[#102A43] mb-6">Company</h4>
+            <h4 className="font-bold text-foreground mb-6">Company</h4>
             <ul className="space-y-4 text-sm font-medium">
               <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">About Us</Link></li>
               <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Careers</Link></li>
@@ -97,7 +96,7 @@ export default function Footer() {
 
           {/* Support */}
           <div>
-            <h4 className="font-bold text-[#102A43] mb-6">Support</h4>
+            <h4 className="font-bold text-foreground mb-6">Support</h4>
             <ul className="space-y-4 text-sm font-medium">
               <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Help Center</Link></li>
               <li><Link href="#" className="hover:text-[#1B8D7A] transition-colors">Contact Us</Link></li>
@@ -109,34 +108,34 @@ export default function Footer() {
 
         {/* Contact Card */}
         <div className="lg:col-span-4">
-          <div className="bg-white/60 backdrop-blur-md p-8 rounded-3xl border border-white shadow-xl shadow-slate-200/50 flex flex-col gap-6 relative overflow-hidden">
-             <div className="absolute -top-10 -right-10 w-32 h-32 bg-[#E7F7F4] rounded-full blur-2xl"></div>
+          <div className="bg-card/60 backdrop-blur-md p-8 rounded-3xl border border-border shadow-xl shadow-slate-200/50 dark:shadow-none flex flex-col gap-6 relative overflow-hidden">
+             <div className="absolute -top-10 -right-10 w-32 h-32 bg-[#E7F7F4] dark:bg-primary/10 rounded-full blur-2xl"></div>
              
-             <h3 className="text-xl font-bold text-[#102A43] relative z-10">Contact Us</h3>
+             <h3 className="text-xl font-bold text-foreground relative z-10">Contact Us</h3>
              
              <div className="flex flex-col gap-4 relative z-10">
-               <div>
-                 <div className="text-xs text-slate-400 font-semibold mb-1.5 uppercase tracking-wider">Email</div>
-                 <a href="mailto:info@duocoresoftware.com" className="flex items-center gap-2 text-[15px] font-medium text-slate-700 hover:text-[#1B8D7A] transition-colors">
+                <div>
+                 <div className="text-xs text-muted-foreground font-semibold mb-1.5 uppercase tracking-wider">Email</div>
+                 <a href="mailto:info@duocoresoftware.com" className="flex items-center gap-2 text-[15px] font-medium text-foreground/80 hover:text-primary transition-colors">
                    <span className="text-lg">📧</span> info@duocoresoftware.com
                  </a>
                </div>
-               <div>
-                 <div className="text-xs text-slate-400 font-semibold mb-1.5 uppercase tracking-wider">Phone</div>
-                 <a href="tel:+919970359386" className="flex items-center gap-2 text-[15px] font-medium text-slate-700 hover:text-[#1B8D7A] transition-colors">
+                <div>
+                 <div className="text-xs text-muted-foreground font-semibold mb-1.5 uppercase tracking-wider">Phone</div>
+                 <a href="tel:+919970359386" className="flex items-center gap-2 text-[15px] font-medium text-foreground/80 hover:text-primary transition-colors">
                    <span className="text-lg">📞</span> +91 99703 59386
                  </a>
                </div>
-               <div>
-                 <div className="text-xs text-slate-400 font-semibold mb-1.5 uppercase tracking-wider">Website</div>
-                 <a href="https://www.duocoresoftware.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-[15px] font-medium text-slate-700 hover:text-[#1B8D7A] transition-colors">
+                <div>
+                 <div className="text-xs text-muted-foreground font-semibold mb-1.5 uppercase tracking-wider">Website</div>
+                 <a href="https://www.duocoresoftware.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-[15px] font-medium text-foreground/80 hover:text-primary transition-colors">
                    <span className="text-lg">🌐</span> www.duocoresoftware.com
                  </a>
                </div>
              </div>
 
              <Link href="/demo" className="relative z-10 mt-2">
-               <button className="w-full py-3.5 bg-[#102A43] hover:bg-[#1B8D7A] text-white font-semibold rounded-xl flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5">
+               <button className="w-full py-3.5 bg-foreground hover:bg-primary text-background hover:text-primary-foreground font-semibold rounded-xl flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5">
                  Book a Free Demo <ArrowRight className="h-4 w-4" />
                </button>
              </Link>
@@ -156,7 +155,7 @@ export default function Footer() {
                      target={social.name === 'WhatsApp' ? '_blank' : '_self'}
                      rel={social.name === 'WhatsApp' ? 'noopener noreferrer' : ''}
                      whileHover={{ scale: 1.1 }}
-                     className={`w-10 h-10 rounded-full bg-white/50 border border-white flex items-center justify-center shadow-sm hover:shadow-md transition-colors backdrop-blur-sm ${social.color} ${social.hover}`}
+                     className={`w-10 h-10 rounded-full bg-background border border-border flex items-center justify-center shadow-sm hover:shadow-md transition-colors backdrop-blur-sm ${social.color} ${social.hover}`}
                      title={social.name}
                    >
                      {social.icon}
@@ -170,8 +169,8 @@ export default function Footer() {
 
       {/* Floating WhatsApp Button */}
       <div className="fixed bottom-6 right-6 z-50 flex items-center group">
-        <div className="absolute right-full mr-4 bg-white px-3 py-2 rounded-lg text-sm font-semibold text-[#102A43] shadow-[0_4px_20px_-4px_rgba(0,0,0,0.1)] border border-slate-100 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none before:content-[''] before:absolute before:right-[-6px] before:top-1/2 before:-translate-y-1/2 before:border-t-[6px] before:border-t-transparent before:border-b-[6px] before:border-b-transparent before:border-l-[6px] before:border-l-white">
-          <div className="text-xs text-slate-400 font-semibold mb-0.5">Need Help?</div>
+        <div className="absolute right-full mr-4 bg-background px-3 py-2 rounded-lg text-sm font-semibold text-foreground shadow-[0_4px_20px_-4px_rgba(0,0,0,0.1)] border border-border opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none before:content-[''] before:absolute before:right-[-6px] before:top-1/2 before:-translate-y-1/2 before:border-t-[6px] before:border-t-transparent before:border-b-[6px] before:border-b-transparent before:border-l-[6px] before:border-l-background">
+          <div className="text-xs text-muted-foreground font-semibold mb-0.5">Need Help?</div>
           <div className="text-[13px]">Chat with us</div>
         </div>
         <a 
@@ -187,11 +186,11 @@ export default function Footer() {
       </div>
 
       {/* Final Bottom Strip */}
-      <div className="border-t border-black/5 bg-[#F7FBFA]/50">
-        <div className="max-w-[1400px] mx-auto px-6 lg:px-10 py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-medium text-slate-500">
+      <div className="border-t border-border bg-slate-50/50 dark:bg-background">
+        <div className="max-w-[1400px] mx-auto px-6 lg:px-10 py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-medium text-muted-foreground">
           <div className="flex items-center gap-2">
             <span>© 2026 DuoCare HMS</span>
-            <span className="hidden md:inline-block w-1 h-1 rounded-full bg-slate-300"></span>
+            <span className="hidden md:inline-block w-1 h-1 rounded-full bg-border"></span>
             <span>Powered by DuoCore Software</span>
           </div>
           

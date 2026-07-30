@@ -117,12 +117,41 @@
   --sidebar-ring: oklch(0.55 0.13 175);
 }
 
+.dark {
+  --background: oklch(0.14 0 0);
+  --foreground: oklch(0.98 0 0);
+  --card: oklch(0.14 0 0);
+  --card-foreground: oklch(0.98 0 0);
+  --popover: oklch(0.14 0 0);
+  --popover-foreground: oklch(0.98 0 0);
+  --primary: oklch(0.55 0.13 175);
+  --primary-foreground: oklch(0.98 0 0);
+  --secondary: oklch(0.25 0.03 175);
+  --secondary-foreground: oklch(0.98 0 0);
+  --muted: oklch(0.20 0.01 175);
+  --muted-foreground: oklch(0.65 0.05 175);
+  --accent: oklch(0.25 0.03 175);
+  --accent-foreground: oklch(0.98 0 0);
+  --destructive: oklch(0.4 0.2 25);
+  --border: oklch(0.25 0.02 175);
+  --input: oklch(0.25 0.02 175);
+  --ring: oklch(0.55 0.13 175);
+  --sidebar: oklch(0.14 0 0);
+  --sidebar-foreground: oklch(0.98 0 0);
+  --sidebar-primary: oklch(0.55 0.13 175);
+  --sidebar-primary-foreground: oklch(0.98 0 0);
+  --sidebar-accent: oklch(0.25 0.03 175);
+  --sidebar-accent-foreground: oklch(0.98 0 0);
+  --sidebar-border: oklch(0.25 0.02 175);
+  --sidebar-ring: oklch(0.55 0.13 175);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-50/40 via-white to-white min-h-screen;
+    @apply bg-background text-foreground min-h-screen;
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading tracking-tight;

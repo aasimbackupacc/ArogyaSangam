@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { ArrowLeft } from 'lucide-react';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -136,7 +137,13 @@ export default function RegisterPage() {
       <div className="w-full max-w-3xl bg-white/95 backdrop-blur-md shadow-2xl rounded-[2rem] overflow-hidden relative z-10">
         <div className="bg-slate-900/5 p-8 text-center border-b border-white/50 relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-violet-500"></div>
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">Create an Account</h1>
+          
+          <Link href="/" className="absolute top-6 left-6 text-slate-500 hover:text-slate-800 transition-colors flex items-center gap-1.5 text-sm font-semibold bg-white/50 hover:bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm z-20">
+            <ArrowLeft className="h-4 w-4" />
+            <span className="hidden sm:inline">Home</span>
+          </Link>
+
+          <h1 className="text-3xl font-bold text-slate-900 mb-2 mt-1 sm:mt-0">Create an Account</h1>
           <p className="text-slate-500 font-medium">Join our next-generation healthcare platform.</p>
         </div>
 

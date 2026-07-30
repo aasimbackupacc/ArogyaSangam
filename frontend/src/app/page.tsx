@@ -12,6 +12,7 @@ import {
 
 import GlobalSearchBar from '@/components/GlobalSearchBar';
 import Footer from '@/components/Footer';
+import PublicNavbar from '@/components/layout/PublicNavbar';
 
 export default function Home() {
 
@@ -20,73 +21,14 @@ export default function Home() {
     amber: "bg-amber-50 text-amber-600",
   };
 
-  const [user, setUser] = useState<any>(null);
-  
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    const storedUser = localStorage.getItem('user');
-    if (token && storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
-  }, []);
-
-  const getDashboardPath = () => {
-    if (!user) return '/login';
-    switch (user.role) {
-      case 'ADMIN': return '/admin';
-      case 'DOCTOR': return '/doctor';
-      case 'RECEPTIONIST': return '/reception';
-      case 'PATIENT': return '/patient';
-      default: return '/login';
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-[#F8FAFC] font-sans text-slate-900 overflow-x-hidden relative flex flex-col">
+    <div className="min-h-screen bg-background font-sans text-foreground overflow-x-hidden relative flex flex-col">
       {/* Background decorations */}
       <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-gradient-to-br from-violet-100/40 to-indigo-50/40 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3" />
       <div className="absolute top-40 left-0 w-[500px] h-[500px] bg-gradient-to-tr from-blue-100/40 to-violet-50/40 rounded-full blur-3xl -translate-y-1/2 -translate-x-1/2" />
       
       {/* Navbar */}
-      <nav className="relative z-50 flex items-center justify-between px-6 lg:px-12 2xl:px-16 py-5 w-full">
-        <div className="flex items-center gap-2">
-          <div className="bg-violet-600 p-2 rounded-xl text-white">
-            <PlusSquare className="h-6 w-6" />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-xl lg:text-2xl font-bold leading-none text-slate-900">DuoCare</span>
-            <span className="text-[9px] lg:text-[10px] font-medium text-slate-500 leading-none mt-1">Hospital Management System</span>
-          </div>
-        </div>
-
-        <div className="hidden xl:flex items-center gap-8 text-[15px] font-medium text-slate-700">
-          <a href="#" className="hover:text-violet-600 transition-colors">Features</a>
-          <a href="#" className="flex items-center gap-1 hover:text-violet-600 transition-colors">Modules <ChevronDown className="h-4 w-4" /></a>
-          <a href="#" className="hover:text-violet-600 transition-colors">Pricing</a>
-          <a href="#" className="flex items-center gap-1 hover:text-violet-600 transition-colors">Resources <ChevronDown className="h-4 w-4" /></a>
-          <a href="#" className="hover:text-violet-600 transition-colors">About Us</a>
-        </div>
-
-        <div className="hidden lg:flex items-center gap-6">
-          {user ? (
-            <Link href={getDashboardPath()} className="flex items-center gap-2 text-[15px] font-medium text-slate-700 hover:text-violet-600 transition-colors">
-              <div className="bg-violet-100 text-violet-600 p-1.5 rounded-full">
-                <User className="h-4 w-4" />
-              </div>
-              My Profile
-            </Link>
-          ) : (
-            <Link href="/login" className="text-[15px] font-medium text-slate-700 hover:text-violet-600 transition-colors">
-              Login
-            </Link>
-          )}
-          <Link href="/demo">
-            <button className="bg-violet-600 hover:bg-violet-700 text-white px-6 py-2.5 rounded-lg font-medium transition-all flex items-center gap-2 shadow-lg shadow-violet-600/20">
-              Book a Demo <ChevronRight className="h-4 w-4" />
-            </button>
-          </Link>
-        </div>
-      </nav>
+      <PublicNavbar />
 
       {/* Search & Services Section */}
       <div className="relative z-20 max-w-[1200px] mx-auto w-full px-6 lg:px-10 pt-6 pb-2">
@@ -127,13 +69,13 @@ export default function Home() {
             All-in-One Hospital Management System
           </div>
 
-          <h1 className="text-3xl lg:text-4xl 2xl:text-5xl font-extrabold text-slate-900 leading-[1.15] mb-3 lg:mb-4">
+          <h1 className="text-3xl lg:text-4xl 2xl:text-5xl font-extrabold text-foreground leading-[1.15] mb-3 lg:mb-4">
             Smarter Hospital.<br />
             Better Care.<br />
-            <span className="text-violet-600">Stronger Together.</span>
+            <span className="text-violet-600 dark:text-violet-400">Stronger Together.</span>
           </h1>
 
-          <p className="text-sm lg:text-base text-slate-600 mb-6 lg:mb-8 max-w-lg leading-relaxed">
+          <p className="text-sm lg:text-base text-foreground/80 mb-6 lg:mb-8 max-w-lg leading-relaxed">
             DuoCare HMS simplifies hospital operations, enhances patient care, and helps you manage everything from appointments to billing seamlessly.
           </p>
 
@@ -213,56 +155,56 @@ export default function Home() {
       </main>
 
       {/* Trusted By & Stats Section */}
-      <section className="border-t border-slate-200/60 bg-white relative z-20 pb-16 lg:pb-24 mt-auto">
+      <section className="border-t border-border bg-background relative z-20 pb-16 lg:pb-24 mt-auto">
         <div className="max-w-[1400px] mx-auto px-6 lg:px-10 pt-12 lg:pt-16">
-          <p className="text-center text-slate-500 font-medium mb-8 lg:mb-10 text-base lg:text-lg">Trusted by 500+ hospitals and clinics</p>
+          <p className="text-center text-muted-foreground font-medium mb-8 lg:mb-10 text-base lg:text-lg">Trusted by 500+ hospitals and clinics</p>
           
           <div className="flex flex-wrap justify-center items-center gap-6 md:gap-12 lg:gap-16 mb-16 lg:mb-20 opacity-70 hover:opacity-100 transition-all duration-500">
-             <div className="flex items-center gap-2 font-bold text-lg lg:text-xl text-slate-800"><PlusSquare className="h-5 w-5 lg:h-6 lg:w-6 text-blue-600" /> City Care</div>
-             <div className="flex items-center gap-2 font-bold text-lg lg:text-xl text-slate-800"><Activity className="h-5 w-5 lg:h-6 lg:w-6 text-emerald-600" /> LifeLine</div>
-             <div className="flex items-center gap-2 font-bold text-lg lg:text-xl text-slate-800"><HeartPulse className="h-5 w-5 lg:h-6 lg:w-6 text-violet-600" /> MediWell</div>
-             <div className="flex items-center gap-2 font-bold text-lg lg:text-xl text-slate-800"><Stethoscope className="h-5 w-5 lg:h-6 lg:w-6 text-teal-600" /> PrimeCare</div>
-             <div className="flex items-center gap-2 font-bold text-lg lg:text-xl text-slate-800"><PlusSquare className="h-5 w-5 lg:h-6 lg:w-6 text-red-600" /> HealthFirst</div>
+             <div className="flex items-center gap-2 font-bold text-lg lg:text-xl text-foreground"><PlusSquare className="h-5 w-5 lg:h-6 lg:w-6 text-blue-600" /> City Care</div>
+             <div className="flex items-center gap-2 font-bold text-lg lg:text-xl text-foreground"><Activity className="h-5 w-5 lg:h-6 lg:w-6 text-emerald-600" /> LifeLine</div>
+             <div className="flex items-center gap-2 font-bold text-lg lg:text-xl text-foreground"><HeartPulse className="h-5 w-5 lg:h-6 lg:w-6 text-violet-600" /> MediWell</div>
+             <div className="flex items-center gap-2 font-bold text-lg lg:text-xl text-foreground"><Stethoscope className="h-5 w-5 lg:h-6 lg:w-6 text-teal-600" /> PrimeCare</div>
+             <div className="flex items-center gap-2 font-bold text-lg lg:text-xl text-foreground"><PlusSquare className="h-5 w-5 lg:h-6 lg:w-6 text-red-600" /> HealthFirst</div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6">
-            <div className="bg-slate-50/50 border border-slate-100 rounded-2xl p-5 lg:p-6 flex items-center gap-4 lg:gap-5">
+            <div className="bg-slate-50/50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 lg:p-6 flex items-center gap-4 lg:gap-5">
               <div className="bg-violet-600 p-3 lg:p-4 rounded-xl lg:rounded-2xl text-white shadow-lg shadow-violet-600/20">
                 <CheckCircle2 className="h-6 w-6 lg:h-8 lg:w-8" />
               </div>
               <div>
-                <h4 className="text-2xl lg:text-3xl font-extrabold text-slate-900 mb-0.5 lg:mb-1">500+</h4>
-                <p className="text-xs lg:text-sm font-medium text-slate-500">Happy Hospitals</p>
+                <h4 className="text-2xl lg:text-3xl font-extrabold text-foreground mb-0.5 lg:mb-1">500+</h4>
+                <p className="text-xs lg:text-sm font-medium text-muted-foreground">Happy Hospitals</p>
               </div>
             </div>
             
-            <div className="bg-slate-50/50 border border-slate-100 rounded-2xl p-5 lg:p-6 flex items-center gap-4 lg:gap-5">
+            <div className="bg-slate-50/50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 lg:p-6 flex items-center gap-4 lg:gap-5">
               <div className="bg-emerald-500 p-3 lg:p-4 rounded-xl lg:rounded-2xl text-white shadow-lg shadow-emerald-500/20">
                 <HeartPulse className="h-6 w-6 lg:h-8 lg:w-8" />
               </div>
               <div>
-                <h4 className="text-2xl lg:text-3xl font-extrabold text-slate-900 mb-0.5 lg:mb-1">1M+</h4>
-                <p className="text-xs lg:text-sm font-medium text-slate-500">Patients Managed</p>
+                <h4 className="text-2xl lg:text-3xl font-extrabold text-foreground mb-0.5 lg:mb-1">1M+</h4>
+                <p className="text-xs lg:text-sm font-medium text-muted-foreground">Patients Managed</p>
               </div>
             </div>
 
-            <div className="bg-slate-50/50 border border-slate-100 rounded-2xl p-5 lg:p-6 flex items-center gap-4 lg:gap-5">
+            <div className="bg-slate-50/50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 lg:p-6 flex items-center gap-4 lg:gap-5">
               <div className="bg-orange-500 p-3 lg:p-4 rounded-xl lg:rounded-2xl text-white shadow-lg shadow-orange-500/20">
                 <Users className="h-6 w-6 lg:h-8 lg:w-8" />
               </div>
               <div>
-                <h4 className="text-2xl lg:text-3xl font-extrabold text-slate-900 mb-0.5 lg:mb-1">10K+</h4>
-                <p className="text-xs lg:text-sm font-medium text-slate-500">Doctors & Staff</p>
+                <h4 className="text-2xl lg:text-3xl font-extrabold text-foreground mb-0.5 lg:mb-1">10K+</h4>
+                <p className="text-xs lg:text-sm font-medium text-muted-foreground">Doctors & Staff</p>
               </div>
             </div>
 
-            <div className="bg-slate-50/50 border border-slate-100 rounded-2xl p-5 lg:p-6 flex items-center gap-4 lg:gap-5">
+            <div className="bg-slate-50/50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 lg:p-6 flex items-center gap-4 lg:gap-5">
               <div className="bg-blue-600 p-3 lg:p-4 rounded-xl lg:rounded-2xl text-white shadow-lg shadow-blue-600/20">
                 <Activity className="h-6 w-6 lg:h-8 lg:w-8" />
               </div>
               <div>
-                <h4 className="text-2xl lg:text-3xl font-extrabold text-slate-900 mb-0.5 lg:mb-1">99.9%</h4>
-                <p className="text-xs lg:text-sm font-medium text-slate-500">Uptime & Support</p>
+                <h4 className="text-2xl lg:text-3xl font-extrabold text-foreground mb-0.5 lg:mb-1">99.9%</h4>
+                <p className="text-xs lg:text-sm font-medium text-muted-foreground">Uptime & Support</p>
               </div>
             </div>
           </div>
