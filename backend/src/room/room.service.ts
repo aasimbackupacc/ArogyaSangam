@@ -189,13 +189,29 @@ export class RoomService {
     });
   }
 
-  async getIpdAdmissions(tenantId: string, status?: string) {
+  async getIpdAdmissions(tenantId: string, status?: string, date?: string) {
     const isDischarged = status === 'DISCHARGED';
+    
+    let dateFilter = {};
+    if (date) {
+      const startOfDay = new Date(date);
+      startOfDay.setHours(0, 0, 0, 0);
+      const endOfDay = new Date(date);
+      endOfDay.setHours(23, 59, 59, 999);
+      
+      dateFilter = {
+        OR: [
+          { admittedAt: { gte: startOfDay, lte: endOfDay } },
+          { dischargedAt: { gte: startOfDay, lte: endOfDay } }
+        ]
+      };
+    }
 
     return this.prisma.bedAllocation.findMany({
       where: {
         tenantId,
         status: isDischarged ? 'DISCHARGED' : { in: ['ACTIVE', 'DISCHARGE_RECOMMENDED'] },
+        ...dateFilter
       },
       include: {
         patient: true,

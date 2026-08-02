@@ -83,9 +83,10 @@ export class RoomController {
   @Get('ipd/admissions')
   getIpdAdmissions(
     @CurrentUser() user: any,
-    @Query('status') status?: string
+    @Query('status') status?: string,
+    @Query('date') date?: string
   ) {
-    return this.roomService.getIpdAdmissions(user.tenantId, status);
+    return this.roomService.getIpdAdmissions(user.tenantId, status, date);
   }
 
   @Get('ipd/admissions/:id')

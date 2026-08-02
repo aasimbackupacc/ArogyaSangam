@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Home, Users, LogOut, Bed, BedDouble, Activity, DollarSign, UserCog, CalendarClock } from 'lucide-react';
+import { Home, Users, LogOut, Bed, BedDouble, Activity, DollarSign, UserCog, CalendarClock, Stethoscope, Calendar } from 'lucide-react';
 
 export function DoctorSidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
@@ -17,6 +17,8 @@ export function DoctorSidebar({ onClose }: { onClose?: () => void }) {
   const menu = [
     { name: 'My Dashboard', path: '/doctor', icon: Home },
     { name: 'My Schedule', path: '/doctor/schedule', icon: CalendarClock },
+    { name: 'My Appointments', path: '/doctor/appointments', icon: Calendar },
+    { name: 'OPD Patients', path: '/doctor/opd', icon: Stethoscope },
     { name: 'IPD Patients', path: '/doctor/ipd', icon: Activity },
     { name: 'All Patients', path: '/doctor/patients', icon: Users },
     { name: 'Pharmacies', path: '/doctor/pharmacies', icon: Users },

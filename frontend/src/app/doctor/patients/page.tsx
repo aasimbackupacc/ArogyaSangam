@@ -68,8 +68,6 @@ export default function DoctorPatientsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [consultingId, setConsultingId] = useState<string | null>(null);
-  const [isOpen, setIsOpen] = useState(false);
-  const [formData, setFormData] = useState({ name: '', phone: '', dateOfBirth: '', gender: '', address: '', bloodGroup: '' });
   const [selected, setSelected] = useState<any | null>(null);
   const [requestingHI, setRequestingHI] = useState(false);
 
@@ -129,23 +127,7 @@ export default function DoctorPatientsPage() {
     }
   };
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('/api/doctor/patients', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(formData),
-      });
-      if (res.ok) {
-        toast.success('Patient created successfully');
-        setIsOpen(false);
-        setFormData({ name: '', phone: '', dateOfBirth: '', gender: '', address: '', bloodGroup: '' });
-        fetchPatients();
-      } else { const e2 = await res.json(); toast.error(e2.message || 'Failed to create patient'); }
-    } catch { toast.error('Network Error'); }
-  };
+
 
   const filtered = patients.filter((p: any) =>
     p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.phone.includes(searchQuery)
@@ -172,43 +154,6 @@ export default function DoctorPatientsPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <Input placeholder="Search by name or phone..." className="pl-9 bg-white" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
           </div>
-
-          {/* Add Patient */}
-          <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogTrigger className="inline-flex shrink-0 items-center justify-center rounded-lg text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white h-10 px-4 transition-colors">
-              <Plus className="w-4 h-4 mr-2" /> Add Patient
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px] rounded-2xl">
-              <DialogHeader><DialogTitle>Add New Patient</DialogTitle></DialogHeader>
-              <form onSubmit={handleCreate} className="space-y-4 pt-4">
-                <div className="space-y-2"><Label>Full Name</Label><Input required value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} placeholder="John Doe" /></div>
-                <div className="space-y-2"><Label>Phone Number</Label><Input required value={formData.phone} onChange={e => setFormData({ ...formData, phone: e.target.value })} placeholder="10-digit number" /></div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2"><Label>Date of Birth</Label><Input required type="date" value={formData.dateOfBirth} onChange={e => setFormData({ ...formData, dateOfBirth: e.target.value })} /></div>
-                  <div className="space-y-2">
-                    <Label>Gender</Label>
-                    <Select required value={formData.gender} onValueChange={v => setFormData({ ...formData, gender: v || '' })}>
-                      <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                      <SelectContent><SelectItem value="MALE">Male</SelectItem><SelectItem value="FEMALE">Female</SelectItem><SelectItem value="OTHER">Other</SelectItem></SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label>Blood Group</Label>
-                  <Select value={formData.bloodGroup} onValueChange={v => setFormData({ ...formData, bloodGroup: v || '' })}>
-                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                    <SelectContent>
-                      {['A_POSITIVE','A_NEGATIVE','B_POSITIVE','B_NEGATIVE','O_POSITIVE','O_NEGATIVE','AB_POSITIVE','AB_NEGATIVE'].map(bg => (
-                        <SelectItem key={bg} value={bg}>{formatBloodGroup(bg)}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2"><Label>Address</Label><Input value={formData.address} onChange={e => setFormData({ ...formData, address: e.target.value })} placeholder="Full address" /></div>
-                <Button type="submit" className="w-full bg-teal-600 hover:bg-teal-700 text-white">Create Patient</Button>
-              </form>
-            </DialogContent>
-          </Dialog>
         </div>
       </div>
 

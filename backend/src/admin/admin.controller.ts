@@ -26,7 +26,7 @@ export class AdminController {
   @Post('doctors')
   createDoctor(
     @CurrentUser() user: any,
-    @Body() body: { name: string; phone: string; qualification: string; specialization: string; clinicName: string }
+    @Body() body: any
   ) {
     return this.adminService.createDoctor(user.tenantId, body);
   }

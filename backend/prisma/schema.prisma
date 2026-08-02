@@ -89,6 +89,7 @@ model Tenant {
   appointments   Appointment[]
   vitals         Vitals[]
   prescriptions  Prescription[]
+  opdVisits      OpdVisit[]
 
   // Many-to-Many relations for Doctor Shortlists
   shortlistedByDoctorsAsPharmacy Doctor[] @relation("DoctorShortlistedPharmacies")
@@ -172,6 +173,8 @@ model Doctor {
   shortlistedPharmacies Tenant[] @relation("DoctorShortlistedPharmacies")
   shortlistedLabs       Tenant[] @relation("DoctorShortlistedLabs")
   shortlistedRadiologies Tenant[] @relation("DoctorShortlistedRadiologies")
+
+  opdVisits      OpdVisit[]
 
   @@map("doctors")
 }
@@ -277,7 +280,26 @@ model Patient {
   bills          Bill[]
   consents       ConsentArtifact[]
 
+  opdVisits      OpdVisit[]
+
   @@map("patients")
+}
+
+model OpdVisit {
+  id             String         @id @default(uuid())
+  tenantId       String         @map("tenant_id")
+  patientId      String         @map("patient_id")
+  doctorId       String         @map("doctor_id")
+  visitDate      DateTime       @default(now()) @map("visit_date")
+  notes          String?
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patient        Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor         Doctor         @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@map("opd_visits")
 }
 
 model Appointment {

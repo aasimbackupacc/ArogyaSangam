@@ -1,0 +1,238 @@
+2026-07-30T10:19:26.771Z\nUnauthorizedException: Hospital phone number is already registered.
+    at AuthService.registerHospital (/Users/saalim/Desktop/doctor-saas/backend/src/auth/auth.service.ts:59:13)
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-execution-context.js:47:62
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:17\n\n2026-07-30T10:21:13.548Z\nUnauthorizedException: Hospital phone number is already registered.
+    at AuthService.registerHospital (/Users/saalim/Desktop/doctor-saas/backend/src/auth/auth.service.ts:59:13)
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-execution-context.js:47:62
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:17\n\n2026-07-30T10:22:58.143Z\nNotFoundException: Cannot GET /auth/register
+    at callback (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/routes-resolver.js:77:19)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:23
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)
+    at trimPrefix (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:342:13)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:297:9
+    at processParams (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:582:12)
+    at next (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:291:5)
+    at read (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/read.js:53:5)
+    at urlencodedParser (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/types/urlencoded.js:51:5)
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)\n\n2026-07-30T10:25:15.259Z\nPrismaClientValidationError: 
+Invalid `this.prisma.user.findUnique()` invocation in
+/Users/saalim/Desktop/doctor-saas/backend/src/auth/auth.service.ts:57:49
+
+  54   hospitalPhone: string;
+  55 }) {
+  56   // 1. Check if user phone already exists
+→ 57   const existingUser = await this.prisma.user.findUnique({
+         where: {
+           phone: undefined,
+       ?   id?: String,
+       ?   AND?: UserWhereInput | UserWhereInput[],
+       ?   OR?: UserWhereInput[],
+       ?   NOT?: UserWhereInput | UserWhereInput[],
+       ?   tenantId?: StringFilter | String,
+       ?   name?: StringNullableFilter | String | Null,
+       ?   role?: EnumRoleFilter | Role,
+       ?   isActive?: BoolFilter | Boolean,
+       ?   profileImage?: StringNullableFilter | String | Null,
+       ?   createdAt?: DateTimeFilter | DateTime,
+       ?   updatedAt?: DateTimeFilter | DateTime,
+       ?   tenant?: TenantRelationFilter | TenantWhereInput,
+       ?   doctor?: DoctorNullableRelationFilter | DoctorWhereInput | Null,
+       ?   receptionist?: ReceptionistNullableRelationFilter | ReceptionistWhereInput | Null,
+       ?   pharmacist?: PharmacistNullableRelationFilter | PharmacistWhereInput | Null,
+       ?   laboratory?: LaboratoryNullableRelationFilter | LaboratoryWhereInput | Null,
+       ?   radiology?: RadiologyNullableRelationFilter | RadiologyWhereInput | Null,
+       ?   patient?: PatientNullableRelationFilter | PatientWhereInput | Null
+         }
+       })
+
+Argument `where` of type UserWhereUniqueInput needs at least one of `id` or `phone` arguments. Available options are marked with ?.
+    at wn (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:29:1363)
+    at $n.handleRequestError (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:6958)
+    at $n.handleAndLogRequestError (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:6623)
+    at $n.request (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:6307)
+    at async l (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:130:9633)
+    at async AuthService.registerHospital (/Users/saalim/Desktop/doctor-saas/backend/src/auth/auth.service.ts:57:26)
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-execution-context.js:47:62
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:17\n\n2026-08-02T16:34:49.029Z\nNotFoundException: Cannot GET /doctor/dashboard/stats
+    at callback (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/routes-resolver.js:77:19)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:23
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)
+    at trimPrefix (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:342:13)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:297:9
+    at processParams (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:582:12)
+    at next (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:291:5)
+    at read (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/read.js:53:5)
+    at urlencodedParser (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/types/urlencoded.js:51:5)
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)\n\n2026-08-02T16:34:49.031Z\nNotFoundException: Cannot GET /doctor/dashboard/stats
+    at callback (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/routes-resolver.js:77:19)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:23
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)
+    at trimPrefix (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:342:13)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:297:9
+    at processParams (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:582:12)
+    at next (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:291:5)
+    at read (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/read.js:53:5)
+    at urlencodedParser (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/types/urlencoded.js:51:5)
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)\n\n2026-08-02T16:35:50.935Z\nNotFoundException: Cannot GET /doctor/dashboard/stats
+    at callback (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/routes-resolver.js:77:19)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:23
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)
+    at trimPrefix (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:342:13)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:297:9
+    at processParams (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:582:12)
+    at next (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:291:5)
+    at read (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/read.js:53:5)
+    at urlencodedParser (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/types/urlencoded.js:51:5)
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)\n\n2026-08-02T16:35:50.937Z\nNotFoundException: Cannot GET /doctor/dashboard/stats
+    at callback (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/routes-resolver.js:77:19)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:23
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)
+    at trimPrefix (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:342:13)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:297:9
+    at processParams (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:582:12)
+    at next (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:291:5)
+    at read (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/read.js:53:5)
+    at urlencodedParser (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/types/urlencoded.js:51:5)
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)\n\n2026-08-02T16:36:06.538Z\nForbiddenException: Forbidden resource
+    at canActivateFn (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-execution-context.js:140:23)
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-execution-context.js:42:31
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:17\n\n2026-08-02T16:36:06.581Z\nForbiddenException: Forbidden resource
+    at canActivateFn (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-execution-context.js:140:23)
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-execution-context.js:42:31
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:17\n\n2026-08-02T16:36:11.755Z\nNotFoundException: Cannot GET /doctor/dashboard/stats
+    at callback (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/routes-resolver.js:77:19)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:23
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)
+    at trimPrefix (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:342:13)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:297:9
+    at processParams (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:582:12)
+    at next (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:291:5)
+    at read (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/read.js:53:5)
+    at urlencodedParser (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/types/urlencoded.js:51:5)
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)\n\n2026-08-02T16:36:11.757Z\nNotFoundException: Cannot GET /doctor/dashboard/stats
+    at callback (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/routes-resolver.js:77:19)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:23
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)
+    at trimPrefix (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:342:13)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:297:9
+    at processParams (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:582:12)
+    at next (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:291:5)
+    at read (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/read.js:53:5)
+    at urlencodedParser (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/types/urlencoded.js:51:5)
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)\n\n2026-08-02T16:36:16.490Z\nNotFoundException: Cannot GET /doctor/dashboard/stats
+    at callback (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/routes-resolver.js:77:19)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:23
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)
+    at trimPrefix (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:342:13)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:297:9
+    at processParams (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:582:12)
+    at next (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:291:5)
+    at read (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/read.js:53:5)
+    at urlencodedParser (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/types/urlencoded.js:51:5)
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)\n\n2026-08-02T16:36:16.491Z\nNotFoundException: Cannot GET /doctor/dashboard/stats
+    at callback (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/routes-resolver.js:77:19)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:23
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)
+    at trimPrefix (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:342:13)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:297:9
+    at processParams (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:582:12)
+    at next (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:291:5)
+    at read (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/read.js:53:5)
+    at urlencodedParser (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/types/urlencoded.js:51:5)
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)\n\n2026-08-02T16:46:21.050Z\nNotFoundException: Cannot GET /doctor/dashboard/stats
+    at callback (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/routes-resolver.js:77:19)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:23
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)
+    at trimPrefix (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:342:13)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:297:9
+    at processParams (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:582:12)
+    at next (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:291:5)
+    at read (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/read.js:53:5)
+    at urlencodedParser (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/types/urlencoded.js:51:5)
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)\n\n2026-08-02T16:46:21.051Z\nNotFoundException: Cannot GET /doctor/dashboard/stats
+    at callback (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/routes-resolver.js:77:19)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:23
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)
+    at trimPrefix (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:342:13)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:297:9
+    at processParams (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:582:12)
+    at next (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:291:5)
+    at read (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/read.js:53:5)
+    at urlencodedParser (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/types/urlencoded.js:51:5)
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)\n\n2026-08-02T16:56:32.417Z\nPrismaClientKnownRequestError: 
+Invalid `this.prisma.patient.findMany()` invocation in
+/Users/saalim/Desktop/doctor-saas/backend/src/doctor/doctor.service.ts:39:32
+
+  36 
+  37 async getPatients(tenantId: string, userId: string) {
+  38   const doctor = await this.getDoctorByUserId(tenantId, userId);
+→ 39   return this.prisma.patient.findMany(
+The table `public._DoctorOpdPatients` does not exist in the current database.
+    at $n.handleRequestError (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:7315)
+    at $n.handleAndLogRequestError (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:6623)
+    at $n.request (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:6307)
+    at async l (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:130:9633)
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-execution-context.js:47:62
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:17\n\n2026-08-02T16:56:32.421Z\nPrismaClientKnownRequestError: 
+Invalid `this.prisma.patient.findMany()` invocation in
+/Users/saalim/Desktop/doctor-saas/backend/src/doctor/doctor.service.ts:39:32
+
+  36 
+  37 async getPatients(tenantId: string, userId: string) {
+  38   const doctor = await this.getDoctorByUserId(tenantId, userId);
+→ 39   return this.prisma.patient.findMany(
+The table `public._DoctorOpdPatients` does not exist in the current database.
+    at $n.handleRequestError (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:7315)
+    at $n.handleAndLogRequestError (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:6623)
+    at $n.request (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:6307)
+    at async l (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:130:9633)
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-execution-context.js:47:62
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:17\n\n2026-08-02T16:56:47.734Z\nPrismaClientKnownRequestError: 
+Invalid `this.prisma.patient.findMany()` invocation in
+/Users/saalim/Desktop/doctor-saas/backend/src/doctor/doctor.service.ts:39:32
+
+  36 
+  37 async getPatients(tenantId: string, userId: string) {
+  38   const doctor = await this.getDoctorByUserId(tenantId, userId);
+→ 39   return this.prisma.patient.findMany(
+The table `public._DoctorOpdPatients` does not exist in the current database.
+    at $n.handleRequestError (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:7315)
+    at $n.handleAndLogRequestError (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:6623)
+    at $n.request (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:6307)
+    at async l (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:130:9633)
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-execution-context.js:47:62
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:17\n\n2026-08-02T16:56:47.765Z\nPrismaClientKnownRequestError: 
+Invalid `this.prisma.patient.findMany()` invocation in
+/Users/saalim/Desktop/doctor-saas/backend/src/doctor/doctor.service.ts:39:32
+
+  36 
+  37 async getPatients(tenantId: string, userId: string) {
+  38   const doctor = await this.getDoctorByUserId(tenantId, userId);
+→ 39   return this.prisma.patient.findMany(
+The table `public._DoctorOpdPatients` does not exist in the current database.
+    at $n.handleRequestError (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:7315)
+    at $n.handleAndLogRequestError (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:6623)
+    at $n.request (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:121:6307)
+    at async l (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@prisma/client/runtime/library.js:130:9633)
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-execution-context.js:47:62
+    at async /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:17\n\n2026-08-02T16:56:50.647Z\nNotFoundException: Cannot GET /doctor/dashboard/stats
+    at callback (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/routes-resolver.js:77:19)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:23
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)
+    at trimPrefix (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:342:13)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:297:9
+    at processParams (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:582:12)
+    at next (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:291:5)
+    at read (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/read.js:53:5)
+    at urlencodedParser (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/types/urlencoded.js:51:5)
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)\n\n2026-08-02T16:56:50.649Z\nNotFoundException: Cannot GET /doctor/dashboard/stats
+    at callback (/Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/routes-resolver.js:77:19)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/@nestjs/core/router/router-proxy.js:9:23
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)
+    at trimPrefix (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:342:13)
+    at /Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:297:9
+    at processParams (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:582:12)
+    at next (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/index.js:291:5)
+    at read (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/read.js:53:5)
+    at urlencodedParser (/Users/saalim/Desktop/doctor-saas/backend/node_modules/body-parser/lib/types/urlencoded.js:51:5)
+    at Layer.handleRequest (/Users/saalim/Desktop/doctor-saas/backend/node_modules/router/lib/layer.js:152:17)\n\n

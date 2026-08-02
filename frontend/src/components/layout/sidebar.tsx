@@ -15,7 +15,6 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
 
   const menu = [
     { name: 'Dashboard', path: '/admin', icon: LayoutDashboard },
-    { name: 'IPD Patients', path: '/admin/ipd', icon: Activity },
     { name: 'Doctors', path: '/admin/doctors', icon: UserPlus },
     { name: 'Receptionists', path: '/admin/receptionists', icon: Users },
     { name: 'Room Management', path: '/admin/rooms', icon: Bed },

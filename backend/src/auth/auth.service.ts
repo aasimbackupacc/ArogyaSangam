@@ -49,9 +49,9 @@ export class AuthService {
 
   async registerHospital(data: {
     hospitalName: string;
-    address: string;
     email: string;
     hospitalPhone: string;
+    password?: string;
   }) {
     // 1. Check if user phone already exists
     const existingUser = await this.prisma.user.findUnique({ where: { phone: data.hospitalPhone } });
@@ -64,7 +64,6 @@ export class AuthService {
       const tenant = await prisma.tenant.create({
         data: {
           name: data.hospitalName,
-          address: data.address,
           email: data.email,
           contactPhone: data.hospitalPhone,
           profileImage: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=250&auto=format&fit=crop', // Default hospital building image

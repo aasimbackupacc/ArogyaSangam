@@ -15,9 +15,9 @@ export class AuthController {
   @Post('register')
   async register(@Body() body: {
     hospitalName: string;
-    address: string;
     email: string;
     hospitalPhone: string;
+    password?: string;
   }) {
     return this.authService.registerHospital(body);
   }

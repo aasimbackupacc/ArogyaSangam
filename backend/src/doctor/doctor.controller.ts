@@ -12,9 +12,14 @@ import type { Response } from 'express';
 @Controller('doctor')
 export class DoctorController {
   constructor(private readonly doctorService: DoctorService) {}
+  @Get('dashboard/stats')
+  getDashboardStats(@CurrentUser() user: any) {
+    return this.doctorService.getDashboardStats(user.tenantId, user.id);
+  }
+
   @Get('patients')
   getPatients(@CurrentUser() user: any) {
-    return this.doctorService.getPatients(user.tenantId);
+    return this.doctorService.getPatients(user.tenantId, user.id);
   }
 
   @Post('patients')
@@ -23,6 +28,21 @@ export class DoctorController {
     @Body() body: any
   ) {
     return this.doctorService.createPatient(user.tenantId, body);
+  }
+
+  @Get('opd-patients')
+  getOpdPatients(@CurrentUser() user: any, @Query('date') date?: string) {
+    return this.doctorService.getOpdPatients(user.tenantId, user.id, date);
+  }
+
+  @Post('opd-patients/:patientId/add')
+  addOpdPatient(@CurrentUser() user: any, @Param('patientId') patientId: string) {
+    return this.doctorService.addOpdPatient(user.tenantId, user.id, patientId);
+  }
+
+  @Get('patients/search')
+  searchPatientsGlobally(@CurrentUser() user: any, @Query('phone') phone: string) {
+    return this.doctorService.searchPatientsGlobally(user.tenantId, phone);
   }
 
   @Get('appointments/today')

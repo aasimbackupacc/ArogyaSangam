@@ -20,6 +20,7 @@ export function IpdPatientsDirectory({ basePath }: DirectoryProps) {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('ACTIVE'); // 'ACTIVE' or 'DISCHARGED'
   const [searchQuery, setSearchQuery] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
   const [role, setRole] = useState('');
   const router = useRouter();
 
@@ -27,7 +28,8 @@ export function IpdPatientsDirectory({ basePath }: DirectoryProps) {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const url = `/api/room/ipd/admissions?status=${status}`;
+      const queryDate = dateFilter ? `&date=${dateFilter}` : '';
+      const url = `/api/room/ipd/admissions?status=${status}${queryDate}`;
       const res = await fetch(url, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -48,7 +50,7 @@ export function IpdPatientsDirectory({ basePath }: DirectoryProps) {
     const user = userStr ? JSON.parse(userStr) : null;
     setRole(user?.role || '');
     fetchAdmissions(statusFilter);
-  }, [statusFilter]);
+  }, [statusFilter, dateFilter]);
 
   const filteredAdmissions = admissions.filter((adm: any) => {
     const matchName = adm.patient?.name?.toLowerCase().includes(searchQuery.toLowerCase());
@@ -106,14 +108,30 @@ export function IpdPatientsDirectory({ basePath }: DirectoryProps) {
 
       {/* Search and Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="md:col-span-3 relative">
-          <Search className="w-5 h-5 text-slate-400 absolute left-4 top-3.5" />
-          <Input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by patient name, room, or bed number..."
-            className="pl-12 h-[50px] rounded-2xl bg-white border-slate-200/80 shadow-sm focus:border-primary focus:ring-primary/20 transition-all font-medium text-slate-700"
-          />
+        <div className="md:col-span-3 flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="w-5 h-5 text-slate-400 absolute left-4 top-3.5" />
+            <Input 
+              placeholder="Search by patient name, bed, or room..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-11 h-12 bg-white rounded-xl shadow-sm text-base"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-slate-500 whitespace-nowrap">Filter Date:</span>
+            <Input 
+              type="date"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              className="bg-white h-12 rounded-xl shadow-sm w-40"
+            />
+            {dateFilter && (
+              <Button variant="ghost" size="sm" onClick={() => setDateFilter('')} className="text-slate-500 hover:text-slate-700">
+                Clear
+              </Button>
+            )}
+          </div>
         </div>
         <Card className="glass-card shadow-sm border-slate-100">
           <CardContent className="p-4 flex items-center gap-4">

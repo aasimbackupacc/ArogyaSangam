@@ -9,8 +9,25 @@ export class AdminService {
   async getDashboardMetrics(tenantId: string) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    const startOfYear = new Date(today.getFullYear(), 0, 1);
 
-    const [totalPatients, totalAppointments, totalDoctors, todaysAppointments] = await Promise.all([
+    const [
+      totalPatients,
+      totalAppointments,
+      totalDoctors,
+      todaysAppointments,
+      opdPatients,
+      ipdPatients,
+      pharmacies,
+      laboratories,
+      radiologies,
+      beds,
+      rooms,
+      todaysBills,
+      monthlyBills,
+      yearlyBills
+    ] = await Promise.all([
       this.prisma.patient.count({ where: { tenantId } }),
       this.prisma.appointment.count({ where: { tenantId } }),
       this.prisma.doctor.count({ where: { tenantId } }),
@@ -20,9 +37,47 @@ export class AdminService {
           date: { gte: today, lt: new Date(today.getTime() + 24 * 60 * 60 * 1000) },
         },
       }),
+      this.prisma.patient.count({
+        where: { tenantId, opdVisits: { some: {} } }
+      }),
+      this.prisma.patient.count({
+        where: { tenantId, bedAllocations: { some: {} } }
+      }),
+      this.prisma.pharmacist.count({ where: { tenantId } }),
+      this.prisma.laboratory.count({ where: { tenantId } }),
+      this.prisma.radiology.count({ where: { tenantId } }),
+      this.prisma.bed.count({ where: { tenantId } }),
+      this.prisma.room.count({ where: { tenantId } }),
+      this.prisma.bill.aggregate({
+        where: { tenantId, status: 'PAID', date: { gte: today } },
+        _sum: { total: true }
+      }),
+      this.prisma.bill.aggregate({
+        where: { tenantId, status: 'PAID', date: { gte: startOfMonth } },
+        _sum: { total: true }
+      }),
+      this.prisma.bill.aggregate({
+        where: { tenantId, status: 'PAID', date: { gte: startOfYear } },
+        _sum: { total: true }
+      })
     ]);
 
-    return { totalPatients, totalAppointments, totalDoctors, todaysAppointments };
+    return {
+      totalPatients,
+      totalAppointments,
+      totalDoctors,
+      todaysAppointments,
+      opdPatients,
+      ipdPatients,
+      pharmacies,
+      laboratories,
+      radiologies,
+      beds,
+      rooms,
+      todaysRevenue: todaysBills._sum.total || 0,
+      monthlyRevenue: monthlyBills._sum.total || 0,
+      yearlyRevenue: yearlyBills._sum.total || 0
+    };
   }
 
   // --- Doctors ---
@@ -34,7 +89,7 @@ export class AdminService {
     });
   }
 
-  async createDoctor(tenantId: string, data: { name: string; phone: string; qualification: string; specialization: string; clinicName: string }) {
+  async createDoctor(tenantId: string, data: any) {
     // Check if phone already exists in User table
     const existingUser = await this.prisma.user.findUnique({ where: { phone: data.phone } });
     if (existingUser) throw new BadRequestException('Phone number already in use');
@@ -50,9 +105,19 @@ export class AdminService {
           userId: user.id,
           name: data.name,
           phone: data.phone,
-          qualification: data.qualification,
-          specialization: data.specialization,
-          clinicName: data.clinicName,
+          qualification: data.qualification || '',
+          specialization: data.specialization || '',
+          clinicName: data.clinicName || 'N/A',
+          dob: data.dob ? new Date(data.dob) : null,
+          gender: data.gender || null,
+          addressLine1: data.addressLine1 || null,
+          addressLine2: data.addressLine2 || null,
+          state: data.state || null,
+          district: data.district || null,
+          postalCode: data.postalCode || null,
+          country: data.country || 'India',
+          signatureUrl: data.signatureUrl || null,
+          profileImage: data.profileImage || null,
         },
       });
     });

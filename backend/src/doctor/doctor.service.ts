@@ -18,11 +18,112 @@ export class DoctorService {
     if (!doctor) throw new NotFoundException('Doctor profile not found');
     return doctor;
   }
-  async getPatients(tenantId: string) {
+  async getDashboardStats(tenantId: string, userId: string) {
+    const doctor = await this.getDoctorByUserId(tenantId, userId);
+    const [opdPatients, ipdPatients, appointments] = await Promise.all([
+      this.prisma.patient.count({
+        where: { tenantId, opdVisits: { some: { doctorId: doctor.id } } }
+      }),
+      this.prisma.patient.count({
+        where: { tenantId, bedAllocations: { some: { doctorId: doctor.id } } }
+      }),
+      this.prisma.appointment.count({
+        where: { tenantId, doctorId: doctor.id }
+      })
+    ]);
+    return { opdPatients, ipdPatients, appointments };
+  }
+
+  async getPatients(tenantId: string, userId: string) {
+    const doctor = await this.getDoctorByUserId(tenantId, userId);
     return this.prisma.patient.findMany({
-      where: { tenantId },
+      where: {
+        tenantId,
+        OR: [
+          { opdVisits: { some: { doctorId: doctor.id } } },
+          { appointments: { some: { doctorId: doctor.id } } },
+          { bedAllocations: { some: { doctorId: doctor.id } } }
+        ]
+      },
       include: { user: { select: { phone: true } } },
       orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async getOpdPatients(tenantId: string, userId: string, date?: string) {
+    const doctor = await this.getDoctorByUserId(tenantId, userId);
+    
+    let dateFilter = {};
+    if (date) {
+      const startOfDay = new Date(date);
+      startOfDay.setHours(0, 0, 0, 0);
+      const endOfDay = new Date(date);
+      endOfDay.setHours(23, 59, 59, 999);
+      
+      dateFilter = {
+        visitDate: {
+          gte: startOfDay,
+          lte: endOfDay
+        }
+      };
+    }
+
+    const visits = await this.prisma.opdVisit.findMany({
+      where: {
+        tenantId,
+        doctorId: doctor.id,
+        ...dateFilter
+      },
+      include: {
+        patient: true
+      },
+      orderBy: { visitDate: 'desc' },
+    });
+    
+    // Extract unique patients from the visits
+    const patientsMap = new Map();
+    visits.forEach(v => {
+      if (!patientsMap.has(v.patientId)) {
+        patientsMap.set(v.patientId, v.patient);
+      }
+    });
+    
+    return Array.from(patientsMap.values());
+  }
+
+  async addOpdPatient(tenantId: string, userId: string, patientId: string) {
+    const doctor = await this.getDoctorByUserId(tenantId, userId);
+    
+    const patient = await this.prisma.patient.findFirst({
+      where: { id: patientId, tenantId }
+    });
+    
+    if (!patient) {
+      throw new NotFoundException('Patient not found');
+    }
+
+    await this.prisma.opdVisit.create({
+      data: {
+        tenantId,
+        doctorId: doctor.id,
+        patientId
+      }
+    });
+    
+    return { success: true, message: 'Patient added to OPD list' };
+  }
+
+  async searchPatientsGlobally(tenantId: string, phone: string) {
+    if (!phone) return [];
+    
+    return this.prisma.patient.findMany({
+      where: {
+        tenantId,
+        phone: {
+          contains: phone,
+        }
+      },
+      take: 20,
     });
   }
 
