@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Delete, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Param, UseGuards, Query } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { BillingService } from './billing.service';
@@ -29,8 +29,8 @@ export class BillingController {
   }
 
   @Get('invoices')
-  getInvoices(@CurrentUser() user: any) {
-    return this.billingService.getInvoices(user.tenantId);
+  getInvoices(@CurrentUser() user: any, @Query('date') date?: string) {
+    return this.billingService.getInvoices(user.tenantId, date);
   }
 
   @Post('invoices')

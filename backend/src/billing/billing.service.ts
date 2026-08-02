@@ -60,9 +60,27 @@ export class BillingService {
     });
   }
 
-  async getInvoices(tenantId: string) {
+  async getInvoices(tenantId: string, date?: string) {
+    let dateFilter = {};
+    if (date) {
+      const startOfDay = new Date(date);
+      startOfDay.setHours(0, 0, 0, 0);
+      const endOfDay = new Date(date);
+      endOfDay.setHours(23, 59, 59, 999);
+      
+      dateFilter = {
+        date: {
+          gte: startOfDay,
+          lte: endOfDay
+        }
+      };
+    }
+
     return this.prisma.bill.findMany({
-      where: { tenantId },
+      where: { 
+        tenantId,
+        ...dateFilter
+      },
       include: {
         patient: true,
         items: true,

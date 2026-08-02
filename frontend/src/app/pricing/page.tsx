@@ -37,7 +37,10 @@ export default function PricingPage() {
       monthlyPrice: "1,000",
       yearlyPrice: "8,000",
       savings: "Save 20%",
+      registrationFee: "₹7,500",
+      registrationDesc: "One-time",
       isPrimary: false,
+      headerBg: "bg-emerald-600",
       headerText: "text-emerald-600",
       features: [
         "Manage Prescriptions",
@@ -54,7 +57,10 @@ export default function PricingPage() {
       monthlyPrice: "1,000",
       yearlyPrice: "8,000",
       savings: "Save 20%",
+      registrationFee: "₹7,500",
+      registrationDesc: "One-time",
       isPrimary: false,
+      headerBg: "bg-purple-600",
       headerText: "text-purple-600",
       features: [
         "Test Management",
@@ -71,7 +77,10 @@ export default function PricingPage() {
       monthlyPrice: "1,000",
       yearlyPrice: "8,000",
       savings: "Save 20%",
+      registrationFee: "₹7,500",
+      registrationDesc: "One-time",
       isPrimary: false,
+      headerBg: "bg-orange-600",
       headerText: "text-orange-600",
       features: [
         "Test Management",
@@ -136,12 +145,12 @@ export default function PricingPage() {
                   </div>
                 </div>
 
-                {/* Optional Registration Fee box for Doctor */}
-                {plan.isPrimary && (
+                {/* Registration Fee box */}
+                {plan.registrationFee && (
                   <div className={`${plan.headerBg} text-white p-4 text-center shadow-inner`}>
-                    <p className="text-sm font-medium mb-1 text-blue-100">Registration Fee</p>
+                    <p className="text-sm font-medium mb-1 opacity-90">Registration Fee</p>
                     <p className="text-2xl font-extrabold">{plan.registrationFee}</p>
-                    <p className="text-xs text-blue-100">{plan.registrationDesc}</p>
+                    <p className="text-xs opacity-90">{plan.registrationDesc}</p>
                   </div>
                 )}
 
@@ -160,19 +169,36 @@ export default function PricingPage() {
             ))}
           </div>
 
-          {/* Bottom Banner */}
-          <div className="bg-white rounded-2xl border border-blue-100 shadow-md p-6 lg:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-6">
-              <div className="bg-blue-50 p-4 rounded-2xl text-blue-600 border border-blue-100">
-                <ClipboardCheck className="h-10 w-10" />
+          {/* Bottom Banners */}
+          <div className="flex flex-col gap-6 mt-6">
+            <div className="bg-white rounded-2xl border border-blue-100 shadow-md p-6 lg:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="flex items-center gap-6">
+                <div className="bg-blue-50 p-4 rounded-2xl text-blue-600 border border-blue-100">
+                  <ClipboardCheck className="h-10 w-10" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-blue-900 mb-1">One-time Registration Fee (Doctor Only)</h3>
+                  <p className="text-slate-500 font-medium">Get started with Duocare and streamline your practice with ease.</p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-xl font-bold text-blue-900 mb-1">One-time Registration Fee (Doctor Only)</h3>
-                <p className="text-slate-500 font-medium">Get started with Duocare and streamline your practice with ease.</p>
+              <div className="bg-blue-600 text-white px-8 py-4 rounded-xl font-extrabold text-2xl shadow-lg shadow-blue-600/20 whitespace-nowrap">
+                ₹15,000 <span className="text-lg font-medium opacity-90">ONLY</span>
               </div>
             </div>
-            <div className="bg-blue-600 text-white px-8 py-4 rounded-xl font-extrabold text-2xl shadow-lg shadow-blue-600/20 whitespace-nowrap">
-              ₹15,000 <span className="text-lg font-medium opacity-90">ONLY</span>
+
+            <div className="bg-white rounded-2xl border border-emerald-100 shadow-md p-6 lg:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="flex items-center gap-6">
+                <div className="bg-emerald-50 p-4 rounded-2xl text-emerald-600 border border-emerald-100">
+                  <ClipboardCheck className="h-10 w-10" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-emerald-900 mb-1">One-time Registration Fee (Pharmacy / Lab / Radiology)</h3>
+                  <p className="text-slate-500 font-medium">Get started with Duocare for your facility and streamline your operations.</p>
+                </div>
+              </div>
+              <div className="bg-emerald-600 text-white px-8 py-4 rounded-xl font-extrabold text-2xl shadow-lg shadow-emerald-600/20 whitespace-nowrap">
+                ₹7,500 <span className="text-lg font-medium opacity-90">ONLY</span>
+              </div>
             </div>
           </div>
 

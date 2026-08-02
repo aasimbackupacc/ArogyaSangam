@@ -71,14 +71,17 @@ export function BillingDashboard() {
   // Print Mode State
   const [printInvoice, setPrintInvoice] = useState<any>(null);
 
+  const [invoiceDateFilter, setInvoiceDateFilter] = useState('');
+
   // Fetch Core Data
   const fetchData = async () => {
     try {
       const token = localStorage.getItem('token');
+      const queryDate = invoiceDateFilter ? `?date=${invoiceDateFilter}` : '';
       const [patRes, tempRes, invRes] = await Promise.all([
         fetch('/api/billing/patients', { headers: { Authorization: `Bearer ${token}` } }),
         fetch('/api/billing/templates', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/billing/invoices', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`/api/billing/invoices${queryDate}`, { headers: { Authorization: `Bearer ${token}` } }),
       ]);
 
       if (patRes.ok) setPatients(await patRes.json());
@@ -93,7 +96,7 @@ export function BillingDashboard() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [invoiceDateFilter]);
 
   // Filter Patients
   const filteredPatients = patients.filter(p => 
@@ -396,143 +399,13 @@ export function BillingDashboard() {
           <h2 className="text-2xl font-black text-slate-800">Hospital Billing Desk</h2>
           <p className="text-slate-400 text-xs mt-1">Manage patient invoices, packages, and custom receipts easily.</p>
         </div>
-        <div className="flex gap-2">
-          {/* Create template modal */}
-          <Dialog open={isTemplateModalOpen} onOpenChange={setIsTemplateModalOpen}>
-            <DialogTrigger className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition-all gap-1.5 h-10 outline-none">
-              <Settings className="w-4 h-4 text-slate-500" /> Package Templates
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl bg-white rounded-3xl p-6">
-              <DialogHeader>
-                <DialogTitle className="text-lg font-bold text-slate-800">Billing Templates & Packages</DialogTitle>
-                <CardDescription>Create or manage medical packages that can be auto-injected into bills.</CardDescription>
-              </DialogHeader>
 
-              <Tabs defaultValue="create" className="space-y-4">
-                <TabsList className="bg-slate-100 p-1 rounded-xl">
-                  <TabsTrigger value="create" className="rounded-lg text-xs font-bold px-4 py-2">Create New Package</TabsTrigger>
-                  <TabsTrigger value="list" className="rounded-lg text-xs font-bold px-4 py-2">Active Packages ({templates.length})</TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="create" className="space-y-4 outline-none">
-                  <form onSubmit={handleSaveTemplate} className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                        <Label className="text-xs text-slate-500 font-bold uppercase">Package Name *</Label>
-                        <Input 
-                          placeholder="e.g. Standard Delivery Package" 
-                          required
-                          value={newTemplateName}
-                          onChange={e => setNewTemplateName(e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs text-slate-500 font-bold uppercase">Description</Label>
-                        <Input 
-                          placeholder="e.g. Normal ward admission + standard fee" 
-                          value={newTemplateDesc}
-                          onChange={e => setNewTemplateDesc(e.target.value)}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 border-t pt-4">
-                      <Label className="text-xs text-slate-500 font-bold uppercase block mb-1">Package Items</Label>
-                      <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                        {newTemplateItems.map((item, idx) => (
-                          <div key={idx} className="flex gap-2 items-center">
-                            <Input 
-                              placeholder="Item description (e.g. Ward charges)" 
-                              className="flex-1"
-                              value={item.description}
-                              required
-                              onChange={e => handleUpdateTemplateItem(idx, 'description', e.target.value)}
-                            />
-                            <Input 
-                              type="number"
-                              placeholder="Price" 
-                              className="w-28"
-                              value={item.unitPrice}
-                              required
-                              onChange={e => handleUpdateTemplateItem(idx, 'unitPrice', e.target.value)}
-                            />
-                            <Input 
-                              type="number"
-                              placeholder="Qty" 
-                              className="w-20"
-                              value={item.quantity}
-                              required
-                              onChange={e => handleUpdateTemplateItem(idx, 'quantity', e.target.value)}
-                            />
-                            <Button 
-                              type="button" 
-                              variant="ghost" 
-                              size="sm"
-                              onClick={() => handleRemoveTemplateItemRow(idx)}
-                              className="text-rose-500"
-                            >
-                              <X className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                      <Button 
-                        type="button" 
-                        variant="secondary" 
-                        size="sm"
-                        onClick={handleAddTemplateItemRow}
-                        className="text-xs font-bold rounded-lg flex items-center gap-1.5"
-                      >
-                        <Plus className="w-3.5 h-3.5" /> Add Package Item
-                      </Button>
-                    </div>
-
-                    <Button type="submit" className="w-full bg-slate-900 hover:bg-slate-800 text-xs font-bold py-3 rounded-xl shadow-sm mt-4">
-                      Save Template Package
-                    </Button>
-                  </form>
-                </TabsContent>
-
-                <TabsContent value="list" className="space-y-3 max-h-80 overflow-y-auto pr-1 outline-none">
-                  {templates.length === 0 ? (
-                    <div className="text-center py-8 text-slate-400 text-sm font-semibold">No templates configured yet.</div>
-                  ) : (
-                    templates.map(t => (
-                      <div key={t.id} className="border border-slate-100 bg-slate-50 p-4 rounded-xl flex justify-between items-center gap-4">
-                        <div>
-                          <h4 className="font-bold text-slate-800 text-sm">{t.name}</h4>
-                          <p className="text-xs text-slate-400 font-medium mt-0.5">{t.description || 'No description'}</p>
-                          <div className="flex flex-wrap gap-1.5 mt-2">
-                            {t.items.map((it: any, i: number) => (
-                              <span key={i} className="text-[10px] bg-white border border-slate-200 text-slate-600 px-2 py-0.5 rounded font-bold">
-                                {it.description} (₹{it.unitPrice})
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                        <Button 
-                          type="button"
-                          variant="ghost" 
-                          size="sm"
-                          onClick={() => handleDeleteTemplate(t.id)}
-                          className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg p-2"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    ))
-                  )}
-                </TabsContent>
-              </Tabs>
-            </DialogContent>
-          </Dialog>
-        </div>
       </div>
 
       <Tabs defaultValue="create" className="space-y-6">
         <TabsList className="bg-slate-100 p-1 rounded-2xl flex max-w-fit">
           <TabsTrigger value="create" className="rounded-xl px-5 py-2.5 text-xs font-bold">Create Invoice</TabsTrigger>
-          <TabsTrigger value="history" className="rounded-xl px-5 py-2.5 text-xs font-bold">Invoices Archive ({invoices.length})</TabsTrigger>
+          <TabsTrigger value="history" className="rounded-xl px-5 py-2.5 text-xs font-bold">Invoice History ({invoices.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="create" className="grid grid-cols-1 lg:grid-cols-12 gap-6 outline-none">
@@ -540,8 +413,8 @@ export function BillingDashboard() {
           <div className="lg:col-span-8 space-y-6">
             
             {/* Patient Selector */}
-            <Card className="glass-card shadow-md border-slate-100">
-              <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex flex-row items-center justify-between">
+            <Card className="glass-card shadow-sm border-slate-100">
+              <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-4 py-3 flex flex-row items-center justify-between">
                 <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
                   <FileCheck className="w-5 h-5 text-indigo-500" /> Patient Selection
                 </CardTitle>
@@ -584,9 +457,9 @@ export function BillingDashboard() {
                   </DialogContent>
                 </Dialog>
               </CardHeader>
-              <CardContent className="p-6">
+              <CardContent className="p-4">
                 {selectedPatient ? (
-                  <div className="flex justify-between items-center bg-indigo-50/20 border border-indigo-100 p-4 rounded-2xl">
+                  <div className="flex justify-between items-center bg-indigo-50/20 border border-indigo-100 p-3 rounded-xl">
                     <div>
                       <h4 className="font-bold text-slate-800 text-sm">{selectedPatient.name}</h4>
                       <p className="text-xs text-slate-500 font-medium mt-1">
@@ -609,32 +482,7 @@ export function BillingDashboard() {
               </CardContent>
             </Card>
 
-            {/* Smart Templates Injections */}
-            <Card className="glass-card shadow-md border-slate-100">
-              <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4">
-                <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
-                  <Layers className="w-5 h-5 text-indigo-500" /> Package & Templates Injector
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-6">
-                {templates.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic">No package templates configured yet. Create one via "Package Templates" at the top right.</p>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {templates.map(temp => (
-                      <button
-                        key={temp.id}
-                        type="button"
-                        onClick={() => handleSelectTemplate(temp)}
-                        className="px-3.5 py-2 text-xs font-bold rounded-xl border border-indigo-100 bg-indigo-50/30 hover:bg-indigo-50 hover:border-indigo-300 text-indigo-700 transition-all shadow-sm"
-                      >
-                        {temp.name} (₹{temp.items.reduce((acc: number, it: any) => acc + (it.unitPrice * it.quantity), 0)})
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+
 
             {/* Itemized list builder */}
             <Card className="glass-card shadow-md border-slate-100">
@@ -854,8 +702,22 @@ export function BillingDashboard() {
 
         <TabsContent value="history" className="outline-none">
           <Card className="glass-card shadow-md border-slate-100 overflow-hidden">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4">
-              <CardTitle className="text-lg font-bold text-slate-800">Invoice Archive</CardTitle>
+            <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+              <CardTitle className="text-lg font-bold text-slate-800">Invoice History</CardTitle>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium text-slate-500 whitespace-nowrap">Filter Date:</span>
+                <Input 
+                  type="date"
+                  value={invoiceDateFilter}
+                  onChange={(e) => setInvoiceDateFilter(e.target.value)}
+                  className="bg-white h-10 rounded-xl shadow-sm w-40"
+                />
+                {invoiceDateFilter && (
+                  <Button variant="ghost" size="sm" onClick={() => setInvoiceDateFilter('')} className="text-slate-500 hover:text-slate-700">
+                    Clear
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="p-0">
               {loading ? (
