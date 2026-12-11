@@ -5,9 +5,9 @@
 
 set -e # Exit on any error
 
-KEY_PATH="doctorsaas-key.pem"
-EC2_USER="ubuntu"
-EC2_IP="52.66.159.56"
+KEY_PATH="${KEY_PATH:-your-key.pem}"
+EC2_USER="${EC2_USER:-ubuntu}"
+EC2_IP="${EC2_IP:-your-ec2-ip}"
 
 if [ ! -f "$KEY_PATH" ]; then
   echo "Error: $KEY_PATH not found in the current directory."

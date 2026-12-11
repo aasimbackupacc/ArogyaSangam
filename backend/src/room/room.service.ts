@@ -89,8 +89,25 @@ export class RoomService {
       
       return prisma.bed.update({
         where: { id: bedId },
-        data: { status: 'CLEANING' }
+        data: { status: 'AVAILABLE' }
       });
+    });
+  }
+
+  async recommendDischarge(tenantId: string, id: string, data: any) {
+    const admission = await this.prisma.bedAllocation.findFirst({ where: { id, tenantId } });
+    if (!admission) throw new NotFoundException('Admission not found');
+    if (admission.status === 'DISCHARGED') throw new BadRequestException('Patient is already discharged');
+
+    return this.prisma.bedAllocation.update({
+      where: { id },
+      data: {
+        status: 'DISCHARGE_RECOMMENDED',
+        dischargeDiagnosis: data.dischargeDiagnosis || null,
+        treatmentSummary: data.treatmentSummary || null,
+        homeMedicines: data.homeMedicines || null,
+        followUpAdvice: data.followUpAdvice || null,
+      },
     });
   }
 

@@ -33,7 +33,7 @@ export default function RadiologiesPage() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
-      <div className="relative bg-[#1A3A54] overflow-hidden pt-16 pb-24 px-6">
+      <div className="relative bg-[#1A3A54] overflow-hidden pt-10 pb-16 sm:pt-16 sm:pb-24 px-4 sm:px-6">
         <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
           <div className="absolute top-10 left-[10%] w-24 h-12 bg-[#265375] rounded-full blur-sm opacity-50" />
           <div className="absolute top-20 right-[15%] w-32 h-16 bg-[#265375] rounded-full blur-sm opacity-50" />
@@ -54,7 +54,7 @@ export default function RadiologiesPage() {
         </div>
       </div>
 
-      <div className="max-w-[1200px] mx-auto px-6 py-12">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <h2 className="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-2">
           <MapPin className="text-indigo-600 h-6 w-6" /> Top Radiologies in {city}
         </h2>
@@ -68,7 +68,7 @@ export default function RadiologiesPage() {
             {inLocation.map((r: any) => <EntityCard key={r.id} item={r} />)}
           </div>
         ) : (
-          <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 text-center text-slate-500 mb-8 max-w-2xl mx-auto">
+          <div className="bg-white p-5 sm:p-8 rounded-2xl shadow-sm border border-slate-100 text-center text-slate-500 mb-8 max-w-2xl mx-auto">
             <Activity className="h-12 w-12 text-slate-300 mx-auto mb-4" />
             <p className="text-lg mb-2 text-slate-700 font-medium">We currently do not have any registered radiologies in <strong>{city}</strong>.</p>
             <p className="text-sm">Please check out our trusted network of imaging centers in other locations below.</p>

@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Delete, Body, Param, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Param, UseGuards, Query, Res } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { BillingService } from './billing.service';
+import type { Response } from 'express';
 
 @Controller('billing')
 @UseGuards(JwtAuthGuard)
@@ -11,6 +12,11 @@ export class BillingController {
   @Get('patients')
   getPatients(@CurrentUser() user: any) {
     return this.billingService.getPatients(user.tenantId);
+  }
+
+  @Get('pending-discharges')
+  getPendingDischarges(@CurrentUser() user: any) {
+    return this.billingService.getPendingDischarges(user.tenantId);
   }
 
   @Get('templates')
@@ -41,5 +47,20 @@ export class BillingController {
   @Delete('invoices/:id')
   deleteInvoice(@CurrentUser() user: any, @Param('id') id: string) {
     return this.billingService.deleteInvoice(user.tenantId, id);
+  }
+
+  @Get('invoices/:id/pdf')
+  async downloadInvoicePdf(
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @Res() res: Response
+  ) {
+    const { buffer, billNumber } = await this.billingService.generateInvoicePdf(user.tenantId, id);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="invoice-${billNumber}.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
   }
 }

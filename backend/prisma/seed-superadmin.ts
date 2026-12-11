@@ -1,4 +1,4 @@
-import { PrismaClient, Role } from '@prisma/client';
+import { PrismaClient, Role, ApprovalStatus } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
@@ -27,14 +27,23 @@ async function main() {
     await prisma.user.create({
       data: {
         tenantId: platformTenant.id,
+        name: 'Super Admin',
         phone: superAdminPhone,
         role: Role.SUPER_ADMIN,
         isActive: true,
+        approvalStatus: ApprovalStatus.APPROVED,
       }
     });
     console.log(`Super Admin created! Phone: ${superAdminPhone}, OTP: 123456`);
   } else {
-    console.log('Super Admin already exists.');
+    await prisma.user.update({
+      where: { id: existingSuperAdmin.id },
+      data: {
+        isActive: true,
+        approvalStatus: ApprovalStatus.APPROVED,
+      }
+    });
+    console.log('Super Admin already exists (verified APPROVED & active).');
   }
 }
 

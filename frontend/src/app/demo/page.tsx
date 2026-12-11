@@ -55,7 +55,7 @@ export default function DemoPage() {
                   Book a Personalized <span className="text-primary">Live Demo</span>
                 </h1>
                 <p className="text-lg text-muted-foreground leading-relaxed max-w-xl">
-                  See how DuoCare HMS can transform your hospital operations in just 30 minutes. Our product specialists will guide you through the modules that matter most to your hospital.
+                  See how Arogya Sangam HMS can transform your hospital operations in just 30 minutes. Our product specialists will guide you through the modules that matter most to your hospital.
                 </p>
               </div>
 
@@ -75,33 +75,33 @@ export default function DemoPage() {
               </div>
 
               {/* Visual Composition */}
-              <div className="relative w-full aspect-video rounded-3xl bg-gradient-to-br from-primary/10 via-primary/5 to-background border border-primary/20 overflow-hidden mt-4 p-8 flex items-center justify-center">
+              <div className="relative w-full min-h-[260px] md:aspect-video rounded-3xl bg-gradient-to-br from-primary/10 via-primary/5 to-background border border-primary/20 overflow-hidden mt-4 p-4 sm:p-8 flex items-center justify-center">
                 <div className="absolute inset-0 bg-white/20 dark:bg-black/20 backdrop-blur-[2px]"></div>
                 
-                <div className="relative z-10 grid grid-cols-2 md:grid-cols-3 gap-4 w-full h-full opacity-90">
-                  <div className="bg-card shadow-lg rounded-xl p-4 flex flex-col items-center justify-center gap-3 border border-border transform -rotate-2 hover:rotate-0 transition-transform">
-                    <div className="bg-blue-100 dark:bg-blue-900/30 p-3 rounded-full text-blue-600 dark:text-blue-400"><LayoutDashboard className="w-8 h-8" /></div>
-                    <span className="font-semibold text-sm">Dashboard</span>
+                <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 w-full opacity-90">
+                  <div className="bg-card shadow-lg rounded-xl p-3 sm:p-4 flex flex-col items-center justify-center gap-2 sm:gap-3 border border-border md:transform md:-rotate-2 hover:rotate-0 transition-transform">
+                    <div className="bg-blue-100 dark:bg-blue-900/30 p-2.5 sm:p-3 rounded-full text-blue-600 dark:text-blue-400"><LayoutDashboard className="w-6 h-6 sm:w-8 sm:h-8" /></div>
+                    <span className="font-semibold text-xs sm:text-sm text-center">Dashboard</span>
                   </div>
-                  <div className="bg-card shadow-lg rounded-xl p-4 flex flex-col items-center justify-center gap-3 border border-border transform rotate-3 hover:rotate-0 transition-transform translate-y-4">
-                    <div className="bg-emerald-100 dark:bg-emerald-900/30 p-3 rounded-full text-emerald-600 dark:text-emerald-400"><Stethoscope className="w-8 h-8" /></div>
-                    <span className="font-semibold text-sm">Doctors</span>
+                  <div className="bg-card shadow-lg rounded-xl p-3 sm:p-4 flex flex-col items-center justify-center gap-2 sm:gap-3 border border-border md:transform md:rotate-3 hover:rotate-0 transition-transform md:translate-y-4">
+                    <div className="bg-emerald-100 dark:bg-emerald-900/30 p-2.5 sm:p-3 rounded-full text-emerald-600 dark:text-emerald-400"><Stethoscope className="w-6 h-6 sm:w-8 sm:h-8" /></div>
+                    <span className="font-semibold text-xs sm:text-sm text-center">Doctors</span>
                   </div>
-                  <div className="bg-card shadow-lg rounded-xl p-4 flex flex-col items-center justify-center gap-3 border border-border transform -rotate-1 hover:rotate-0 transition-transform -translate-y-2">
-                    <div className="bg-purple-100 dark:bg-purple-900/30 p-3 rounded-full text-purple-600 dark:text-purple-400"><LineChart className="w-8 h-8" /></div>
-                    <span className="font-semibold text-sm">Analytics</span>
+                  <div className="bg-card shadow-lg rounded-xl p-3 sm:p-4 flex flex-col items-center justify-center gap-2 sm:gap-3 border border-border md:transform md:-rotate-1 hover:rotate-0 transition-transform md:-translate-y-2">
+                    <div className="bg-purple-100 dark:bg-purple-900/30 p-2.5 sm:p-3 rounded-full text-purple-600 dark:text-purple-400"><LineChart className="w-6 h-6 sm:w-8 sm:h-8" /></div>
+                    <span className="font-semibold text-xs sm:text-sm text-center">Analytics</span>
                   </div>
-                  <div className="bg-card shadow-lg rounded-xl p-4 flex flex-col items-center justify-center gap-3 border border-border transform rotate-2 hover:rotate-0 transition-transform">
-                    <div className="bg-orange-100 dark:bg-orange-900/30 p-3 rounded-full text-orange-600 dark:text-orange-400"><Calendar className="w-8 h-8" /></div>
-                    <span className="font-semibold text-sm">Appointments</span>
+                  <div className="bg-card shadow-lg rounded-xl p-3 sm:p-4 flex flex-col items-center justify-center gap-2 sm:gap-3 border border-border md:transform md:rotate-2 hover:rotate-0 transition-transform">
+                    <div className="bg-orange-100 dark:bg-orange-900/30 p-2.5 sm:p-3 rounded-full text-orange-600 dark:text-orange-400"><Calendar className="w-6 h-6 sm:w-8 sm:h-8" /></div>
+                    <span className="font-semibold text-xs sm:text-sm text-center">Appointments</span>
                   </div>
-                  <div className="bg-card shadow-lg rounded-xl p-4 flex flex-col items-center justify-center gap-3 border border-border transform -rotate-3 hover:rotate-0 transition-transform translate-y-2">
-                    <div className="bg-pink-100 dark:bg-pink-900/30 p-3 rounded-full text-pink-600 dark:text-pink-400"><CreditCard className="w-8 h-8" /></div>
-                    <span className="font-semibold text-sm">Billing</span>
+                  <div className="bg-card shadow-lg rounded-xl p-3 sm:p-4 flex flex-col items-center justify-center gap-2 sm:gap-3 border border-border md:transform md:-rotate-3 hover:rotate-0 transition-transform md:translate-y-2">
+                    <div className="bg-pink-100 dark:bg-pink-900/30 p-2.5 sm:p-3 rounded-full text-pink-600 dark:text-pink-400"><CreditCard className="w-6 h-6 sm:w-8 sm:h-8" /></div>
+                    <span className="font-semibold text-xs sm:text-sm text-center">Billing</span>
                   </div>
-                  <div className="bg-card shadow-lg rounded-xl p-4 flex flex-col items-center justify-center gap-3 border border-border transform rotate-1 hover:rotate-0 transition-transform -translate-y-4">
-                    <div className="bg-teal-100 dark:bg-teal-900/30 p-3 rounded-full text-teal-600 dark:text-teal-400"><TestTube className="w-8 h-8" /></div>
-                    <span className="font-semibold text-sm">Lab & Pharmacy</span>
+                  <div className="bg-card shadow-lg rounded-xl p-3 sm:p-4 flex flex-col items-center justify-center gap-2 sm:gap-3 border border-border md:transform md:rotate-1 hover:rotate-0 transition-transform md:-translate-y-4">
+                    <div className="bg-teal-100 dark:bg-teal-900/30 p-2.5 sm:p-3 rounded-full text-teal-600 dark:text-teal-400"><TestTube className="w-6 h-6 sm:w-8 sm:h-8" /></div>
+                    <span className="font-semibold text-xs sm:text-sm text-center">Lab & Pharmacy</span>
                   </div>
                 </div>
               </div>
@@ -131,7 +131,7 @@ export default function DemoPage() {
             {/* Right Side: Form */}
             <div className="w-full relative">
               <div className="absolute inset-0 bg-primary/5 rounded-[2.5rem] transform rotate-2 blur-sm"></div>
-              <div className="bg-card border border-border shadow-2xl rounded-3xl p-8 lg:p-10 relative z-10">
+              <div className="bg-card border border-border shadow-2xl rounded-3xl p-5 sm:p-8 lg:p-10 relative z-10">
                 <h2 className="text-2xl font-bold mb-6 text-foreground">Basic Information</h2>
                 <form onSubmit={handleSubmit} className="space-y-5">
                   
@@ -276,11 +276,13 @@ export default function DemoPage() {
                 { step: 5, title: 'Go Live', icon: <ShieldCheck className="w-6 h-6" /> }
               ].map((item, idx) => (
                 <div key={idx} className="flex flex-col items-center text-center relative w-full lg:w-48 group">
-                  <div className="w-20 h-20 rounded-full bg-background border-4 border-primary text-primary flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform mb-4 z-10">
-                    {item.icon}
-                  </div>
-                  <div className="absolute top-0 right-0 w-6 h-6 rounded-full bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center shadow-md">
-                    {item.step}
+                  <div className="relative mb-4 z-10">
+                    <div className="w-20 h-20 rounded-full bg-background border-4 border-primary text-primary flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                      {item.icon}
+                    </div>
+                    <div className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center shadow-md">
+                      {item.step}
+                    </div>
                   </div>
                   <h3 className="font-bold text-lg text-foreground">{item.title}</h3>
                 </div>
@@ -297,7 +299,7 @@ export default function DemoPage() {
               <p className="text-muted-foreground text-lg">Explore the comprehensive features during your personalized demo.</p>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-6">
               {[
                 { name: 'Appointment Booking', icon: <Calendar className="w-8 h-8 text-orange-500" /> },
                 { name: 'Patient Registration', icon: <CheckCircle2 className="w-8 h-8 text-emerald-500" /> },
@@ -315,7 +317,7 @@ export default function DemoPage() {
                 { name: 'WhatsApp Integration', icon: <Globe className="w-8 h-8 text-green-500" /> },
                 { name: 'Cloud Backup', icon: <Cloud className="w-8 h-8 text-cyan-500" /> }
               ].map((feature, idx) => (
-                <div key={idx} className="bg-card border border-border p-6 rounded-2xl flex flex-col items-center justify-center text-center gap-4 hover:shadow-lg hover:border-primary/50 transition-all hover:-translate-y-1">
+                <div key={idx} className="bg-card border border-border p-4 sm:p-6 rounded-2xl flex flex-col items-center justify-center text-center gap-3 sm:gap-4 hover:shadow-lg hover:border-primary/50 transition-all hover:-translate-y-1">
                   <div className="p-3 bg-muted rounded-full">
                     {feature.icon}
                   </div>
@@ -326,14 +328,14 @@ export default function DemoPage() {
           </div>
         </section>
 
-        {/* Why Choose DuoCare & Testimonials */}
+        {/* Why Choose Arogya Sangam & Testimonials */}
         <section className="py-20 border-t border-border bg-slate-50 dark:bg-background/50">
           <div className="max-w-[1400px] mx-auto px-6 lg:px-10">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
               
               {/* Why Choose */}
               <div>
-                <h2 className="text-3xl lg:text-4xl font-extrabold mb-8">Why Choose DuoCare?</h2>
+                <h2 className="text-3xl lg:text-4xl font-extrabold mb-8">Why Choose Arogya Sangam?</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {[
                     "Cloud Based", "Secure", "Fast Setup", "Mobile Friendly",
@@ -353,13 +355,13 @@ export default function DemoPage() {
                 <h2 className="text-3xl lg:text-4xl font-extrabold mb-8">Customer Testimonials</h2>
                 <div className="space-y-6">
                   
-                  <div className="bg-card border border-border p-8 rounded-3xl shadow-sm relative overflow-hidden">
+                  <div className="bg-card border border-border p-5 sm:p-8 rounded-3xl shadow-sm relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
                     <div className="flex gap-1 mb-4 text-amber-500">
                       {'★★★★★'.split('').map((star, i) => <span key={i} className="text-xl">{star}</span>)}
                     </div>
                     <p className="text-lg italic text-foreground/80 font-medium mb-6">
-                      "We reduced patient waiting time by 45% after implementing DuoCare HMS."
+                      "We reduced patient waiting time by 45% after implementing Arogya Sangam HMS."
                     </p>
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center text-blue-600 dark:text-blue-400 font-bold text-xl">C</div>
@@ -369,7 +371,7 @@ export default function DemoPage() {
                     </div>
                   </div>
 
-                  <div className="bg-card border border-border p-8 rounded-3xl shadow-sm relative overflow-hidden">
+                  <div className="bg-card border border-border p-5 sm:p-8 rounded-3xl shadow-sm relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
                     <div className="flex gap-1 mb-4 text-amber-500">
                       {'★★★★★'.split('').map((star, i) => <span key={i} className="text-xl">{star}</span>)}
@@ -396,7 +398,7 @@ export default function DemoPage() {
         <section className="py-20 border-t border-border">
           <div className="max-w-3xl mx-auto px-6 lg:px-10 text-center">
             <h2 className="text-3xl lg:text-4xl font-extrabold mb-4">Frequently Asked Questions</h2>
-            <p className="text-muted-foreground text-lg mb-12">Everything you need to know about the DuoCare Demo.</p>
+            <p className="text-muted-foreground text-lg mb-12">Everything you need to know about the Arogya Sangam Demo.</p>
             
             <div className="space-y-4 text-left">
               {[
@@ -406,10 +408,10 @@ export default function DemoPage() {
                 { q: "Will I get a free trial?", a: "Yes, we offer a free trial period after the demo so you can experience the system hands-on." },
                 { q: "Can you migrate my old data?", a: "Absolutely. Our onboarding team handles end-to-end data migration from your existing software securely." }
               ].map((faq, idx) => (
-                <div key={idx} className="bg-card border border-border p-6 rounded-2xl hover:shadow-md transition-shadow">
-                  <h4 className="font-bold text-lg mb-2 flex items-center justify-between">
-                    {faq.q}
-                    <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                <div key={idx} className="bg-card border border-border p-5 sm:p-6 rounded-2xl hover:shadow-md transition-shadow">
+                  <h4 className="font-bold text-base sm:text-lg mb-2 flex items-center justify-between gap-3">
+                    <span>{faq.q}</span>
+                    <ChevronDown className="w-5 h-5 text-muted-foreground shrink-0" />
                   </h4>
                   <p className="text-muted-foreground">{faq.a}</p>
                 </div>

@@ -116,13 +116,13 @@ export default function AppointmentsPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold text-slate-900">Manage Appointments</h1>
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-4 sm:mb-8">
+        <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-white">Manage Appointments</h1>
         <Dialog open={isBookOpen} onOpenChange={setIsBookOpen}>
-          <DialogTrigger render={<Button />}>
+          <DialogTrigger render={<Button className="w-full sm:w-auto" />}>
             New Appointment
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Book New Appointment</DialogTitle>
             </DialogHeader>
@@ -171,7 +171,7 @@ export default function AppointmentsPage() {
 
       {/* Vitals Dialog */}
       <Dialog open={isVitalsOpen} onOpenChange={setIsVitalsOpen}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Record Patient Vitals</DialogTitle>
           </DialogHeader>
@@ -199,7 +199,40 @@ export default function AppointmentsPage() {
         </DialogContent>
       </Dialog>
 
-      <div className="rounded-md border bg-white">
+      {/* Mobile Appointment Cards */}
+      <div className="md:hidden space-y-3 mb-4">
+        {appointments.length === 0 ? (
+          <div className="p-6 text-center rounded-xl border bg-white dark:bg-slate-900 dark:border-slate-800 text-sm text-slate-500">
+            No appointments.
+          </div>
+        ) : (
+          appointments.map((apt: any) => (
+            <div key={apt.id} className="p-4 rounded-xl border bg-white dark:bg-slate-900 dark:border-slate-800 space-y-2.5 shadow-sm">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{apt.patient?.name}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Dr. {apt.doctor?.name}</p>
+                </div>
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shrink-0">
+                  {apt.status}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">{format(new Date(apt.date), 'hh:mm a')}</span>
+                <div>
+                  {apt.status === 'SCHEDULED' && apt.vitals.length === 0 && (
+                    <Button size="sm" onClick={() => openVitalsDialog(apt.id)}>Add Vitals</Button>
+                  )}
+                  {apt.vitals.length > 0 && <span className="text-xs text-green-600 font-semibold">Vitals Recorded</span>}
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden md:block rounded-md border bg-white dark:bg-slate-950 dark:border-slate-800">
         <Table>
           <TableHeader>
             <TableRow>

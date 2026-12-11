@@ -97,6 +97,15 @@ export class RoomController {
     return this.roomService.getIpdAdmissionDetails(user.tenantId, id);
   }
 
+  @Post('ipd/admissions/:id/recommend-discharge')
+  recommendDischarge(
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @Body() data: any
+  ) {
+    return this.roomService.recommendDischarge(user.tenantId, id, data);
+  }
+
   @Get('patients')
   getPatients(@CurrentUser() user: any) {
     return this.roomService.getPatients(user.tenantId);

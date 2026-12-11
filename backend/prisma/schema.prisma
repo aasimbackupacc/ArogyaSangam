@@ -18,6 +18,12 @@ enum Role {
   RADIOLOGY
 }
 
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum AppointmentStatus {
   SCHEDULED
   ARRIVED
@@ -112,15 +118,17 @@ model Tenant {
 }
 
 model User {
-  id             String         @id @default(uuid())
-  tenantId       String         @map("tenant_id")
-  name           String?
-  phone          String         @unique
-  role           Role
-  isActive       Boolean        @default(true) @map("is_active")
-  profileImage   String?        @map("profile_image")
-  createdAt      DateTime       @default(now()) @map("created_at")
-  updatedAt      DateTime       @updatedAt @map("updated_at")
+  id              String         @id @default(uuid())
+  tenantId        String         @map("tenant_id")
+  name            String?
+  phone           String         @unique
+  role            Role
+  isActive        Boolean        @default(false) @map("is_active")
+  approvalStatus  ApprovalStatus @default(PENDING) @map("approval_status")
+  rejectionReason String?        @map("rejection_reason")
+  profileImage    String?        @map("profile_image")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
 
   tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   doctor         Doctor?

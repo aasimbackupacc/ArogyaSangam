@@ -18,7 +18,8 @@ import {
   AlertCircle,
   CheckCircle,
   Clock,
-  Eye
+  Eye,
+  Loader2
 } from 'lucide-react';
 
 export default function PatientDispensedMedicines() {
@@ -35,7 +36,6 @@ export default function PatientDispensedMedicines() {
       const res = await fetch('/api/patient/prescriptions', { headers });
       if (res.ok) {
         const data = await res.json();
-        // Filter to display only those prescriptions that have been marked as dispensed
         const dispensedPrescriptions = data.filter((p: any) => p.isDispensed === true);
         setPrescriptions(dispensedPrescriptions);
       } else {
@@ -87,7 +87,7 @@ export default function PatientDispensedMedicines() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `prescription-${prescriptionNum}.pdf`;
+      a.download = `prescription-${prescriptionNum || prescriptionId}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -112,208 +112,154 @@ export default function PatientDispensedMedicines() {
 
   if (loading) {
     return (
-      <div className="flex h-[60vh] items-center justify-center flex-col gap-4">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600"></div>
-        <p className="text-slate-500 font-medium animate-pulse">Loading dispensed medicines history...</p>
+      <div className="flex h-64 items-center justify-center gap-3">
+        <Loader2 className="h-7 w-7 animate-spin text-emerald-500" />
+        <span className="text-slate-500 dark:text-slate-400 font-medium text-sm">Loading dispensed medicine records…</span>
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 px-4 pb-12">
-      {/* Header and Search */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="max-w-5xl mx-auto space-y-6">
+      {/* ── Header and Search Bar ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#0b1121] p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
         <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
-            <Pill className="w-8 h-8 text-teal-600" />
-            Medicines Dispensed
-          </h1>
-          <p className="text-slate-500 mt-1">Track the medicines dispensed by your pharmacy for each prescription.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+              <Pill className="w-6 h-6 text-emerald-500 shrink-0" /> Medicines Dispensed
+            </h1>
+            <span className="text-xs bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 font-bold px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800 shrink-0">
+              {filteredPrescriptions.length} Dispensed
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Track pharmacy fulfilled medications and view dosage instructions
+          </p>
         </div>
         
-        <div className="relative w-full md:w-80">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <div className="relative w-full sm:w-72">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <Input 
-            className="pl-10 pr-4 py-2 border-slate-200 focus:border-teal-400 focus:ring-teal-400/20 bg-white/80 backdrop-blur-sm shadow-inner rounded-xl"
-            placeholder="Search by doctor, diagnosis..." 
+            className="pl-9 bg-slate-50 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 dark:text-white h-10 text-xs sm:text-sm rounded-xl focus-visible:ring-emerald-500"
+            placeholder="Search by doctor, medication…" 
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
           />
         </div>
       </div>
 
-      {/* Main Content */}
+      {/* ── Main Content Cards ── */}
       {filteredPrescriptions.length === 0 ? (
-        <Card className="border-0 shadow-lg shadow-slate-200/50 bg-white/80 backdrop-blur-sm rounded-2xl p-12 text-center">
-          <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
-            <div className="h-16 w-16 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400 shadow-inner mb-4">
-              <AlertCircle className="w-8 h-8 text-slate-400" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-800">No dispensed records found</h3>
-            <p className="text-slate-500 mt-2 text-sm">
-              {searchQuery ? "No matching records found for your search query." : "You do not have any prescriptions marked as dispensed yet. Once the pharmacy dispenses your medicines, they will appear here."}
-            </p>
-          </div>
+        <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] rounded-2xl p-6 sm:p-12 text-center">
+          <AlertCircle className="w-10 h-10 mx-auto mb-2 text-slate-400 opacity-30" />
+          <h3 className="text-sm font-bold text-slate-800 dark:text-white">No Dispensed Medicines Found</h3>
+          <p className="text-xs text-slate-400 mt-1">
+            {searchQuery ? "No records match your search criteria. Try a different query." : "Medications fulfilled by network pharmacies will be logged here."}
+          </p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-6">
+        <div className="grid grid-cols-1 gap-4">
           {filteredPrescriptions.map((pres: any) => {
             const isExpanded = !!expandedCards[pres.id];
-            const formattedDate = pres.appointment?.date ? format(new Date(pres.appointment.date), 'MMM dd, yyyy') : format(new Date(pres.createdAt), 'MMM dd, yyyy');
+            const formattedDate = pres.appointment?.date ? format(new Date(pres.appointment.date), 'dd MMM yyyy') : format(new Date(pres.createdAt), 'dd MMM yyyy');
             
             return (
               <Card 
                 key={pres.id} 
-                className="border-0 shadow-md shadow-slate-200/40 hover:shadow-lg hover:shadow-slate-200/60 transition-all duration-300 rounded-2xl bg-white overflow-hidden"
+                className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] shadow-sm rounded-2xl overflow-hidden hover:border-emerald-500/40 transition-all"
               >
-                {/* Card Header Section */}
-                <div className="p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-slate-100 bg-gradient-to-r from-teal-50/20 via-white to-transparent">
-                  <div className="flex items-start gap-4">
-                    <div className="h-12 w-12 bg-teal-100/60 text-teal-700 rounded-2xl flex items-center justify-center shadow-inner shrink-0">
-                      <Stethoscope className="w-6 h-6" />
+                {/* Header */}
+                <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40">
+                  <div className="flex items-start gap-3.5">
+                    <div className="h-10 w-10 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-xl flex items-center justify-center shrink-0">
+                      <Pill className="w-5 h-5" />
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-xl font-bold text-slate-800">Dr. {pres.doctor?.name}</h2>
-                        <span className="text-xs px-2 py-0.5 font-semibold text-teal-800 bg-teal-50 border border-teal-100 rounded-full">
-                          {pres.doctor?.specialization}
+                        <h2 className="text-base font-bold text-slate-900 dark:text-white">Dr. {pres.doctor?.name || 'Physician'}</h2>
+                        <span className="text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-full px-2 py-0.5 flex items-center gap-1">
+                          <CheckCircle className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> Fully Dispensed
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-500 mt-1">
-                        <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-slate-400" /> {formattedDate}</span>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        <span className="flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300">
+                          <Calendar className="w-3.5 h-3.5 text-emerald-500" /> {formattedDate}
+                        </span>
                         <span>•</span>
-                        <span className="text-slate-400">ID: {pres.prescriptionNumber}</span>
+                        <span className="text-slate-400">ID: #{pres.prescriptionNumber || pres.id.slice(0, 8)}</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5 w-full md:w-auto self-stretch md:self-auto">
+                  <div className="flex items-center gap-2 flex-wrap w-full md:w-auto md:justify-end">
                     <Button 
                       variant="outline" 
+                      size="sm"
                       onClick={() => toggleExpand(pres.id)}
-                      className="flex-1 md:flex-initial gap-2 text-slate-600 hover:text-slate-900 border-slate-200 hover:bg-slate-50 rounded-xl h-10 text-sm"
+                      className="h-9 text-xs rounded-xl border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"
                     >
                       {isExpanded ? (
-                        <>Hide Details <ChevronUp className="w-4 h-4" /></>
+                        <>Hide Details <ChevronUp className="w-3.5 h-3.5 ml-1" /></>
                       ) : (
-                        <>View Details <ChevronDown className="w-4 h-4" /></>
+                        <>View Details <ChevronDown className="w-3.5 h-3.5 ml-1" /></>
                       )}
                     </Button>
                     <Button 
-                      variant="outline" 
+                      size="sm"
+                      variant="outline"
                       onClick={() => viewPrescriptionPdf(pres.id)}
-                      className="flex-1 md:flex-initial gap-2 text-slate-600 hover:text-slate-900 border-slate-200 hover:bg-slate-50 rounded-xl h-10 text-sm"
+                      className="h-9 text-xs rounded-xl border-slate-200 dark:border-slate-800 text-emerald-600 dark:text-emerald-400"
                     >
-                      <Eye className="w-4 h-4" /> View PDF
+                      <Eye className="w-3.5 h-3.5 mr-1" /> View PDF
                     </Button>
                     <Button 
+                      size="sm"
                       onClick={() => downloadPrescriptionPdf(pres.id, pres.prescriptionNumber)}
-                      className="flex-1 md:flex-initial bg-teal-600 hover:bg-teal-700 text-white gap-2 font-semibold shadow-md rounded-xl h-10 text-sm transition-all hover:scale-105 active:scale-95"
+                      className="h-9 text-xs rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
                     >
-                      <Download className="w-4 h-4" /> Download PDF
+                      <Download className="w-3.5 h-3.5 mr-1" /> Download
                     </Button>
                   </div>
                 </div>
 
-                {/* Quick Info Summary */}
-                <div className="px-6 py-4 md:px-8 border-b border-slate-50 bg-slate-50/30 flex flex-wrap gap-x-8 gap-y-2 text-sm items-center justify-between">
-                  <div className="flex flex-wrap gap-x-8 gap-y-2">
-                    <div>
-                      <span className="text-slate-400 font-medium">Diagnosis:</span>{' '}
-                      <span className="text-slate-800 font-semibold">{pres.diagnosisNotes || 'General Checkup'}</span>
-                    </div>
-                    {pres.medicines?.length > 0 && (
-                      <div>
-                        <span className="text-slate-400 font-medium">Medicines:</span>{' '}
-                        <span className="text-slate-800 font-semibold">
-                          {pres.medicines.filter((m: any) => m.isDispensed).length} / {pres.medicines.length} dispensed
-                        </span>
-                      </div>
-                    )}
+                {/* Quick Details */}
+                <div className="px-4 py-3 sm:px-6 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/20 dark:bg-slate-900/20 flex flex-wrap gap-x-6 gap-y-2 text-xs">
+                  <div>
+                    <span className="text-slate-400">Diagnosis:</span>{' '}
+                    <span className="text-slate-800 dark:text-white font-bold">{pres.diagnosisNotes || 'General Checkup'}</span>
                   </div>
                   <div>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
-                      <CheckCircle className="w-3.5 h-3.5 text-green-600" /> Dispensed by Pharmacy
-                    </span>
+                    <span className="text-slate-400">Dispensed Items:</span>{' '}
+                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">{pres.medicines?.length || 0} medicines</span>
                   </div>
                 </div>
 
-                {/* Detailed Collapse Section */}
+                {/* Expanded Details */}
                 {isExpanded && (
-                  <div className="p-6 md:p-8 space-y-6 bg-slate-50/10 transition-all duration-300 animate-in fade-in slide-in-from-top-2">
-                    {/* Complaints & Notes */}
-                    {(pres.chiefComplaints || pres.clinicalNotes || pres.advice) && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
-                        {pres.chiefComplaints && (
-                          <div className="space-y-1">
-                            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Chief Complaints</h4>
-                            <p className="text-slate-700 font-medium text-sm leading-relaxed">{pres.chiefComplaints}</p>
+                  <div className="p-4 sm:p-6 space-y-3 bg-slate-50/10 dark:bg-slate-900/10">
+                    <h4 className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
+                      <Pill className="w-3.5 h-3.5 text-emerald-500" /> Dispensed Medication Items
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {pres.medicines?.map((med: any, idx: number) => (
+                        <div key={idx} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-slate-900 dark:text-white">{med.medicineName}</span>
+                            {med.strength && <span className="text-[11px] text-slate-400 font-semibold">{med.strength}</span>}
                           </div>
-                        )}
-                        {(pres.clinicalNotes || pres.advice) && (
-                          <div className="space-y-1">
-                            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Advice & Instructions</h4>
-                            <p className="text-slate-700 font-medium text-sm leading-relaxed">{pres.advice || pres.clinicalNotes}</p>
+                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-1.5 text-slate-600 dark:text-slate-400 text-[11px]">
+                            <span className="font-semibold text-emerald-600 dark:text-emerald-400">{med.dosage}</span>
+                            <span>•</span>
+                            <span>{med.timing}</span>
+                            <span>•</span>
+                            <span>{med.duration}</span>
                           </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Medicines List with Dispensed status indicators */}
-                    {pres.medicines && pres.medicines.length > 0 && (
-                      <div className="space-y-3">
-                        <h3 className="text-sm font-bold text-slate-800 tracking-wide uppercase flex items-center gap-2">
-                          <Pill className="w-4 h-4 text-teal-600" />
-                          Prescribed Medicines & Dispensing Status
-                        </h3>
-                        <div className="overflow-hidden border border-slate-100 rounded-2xl shadow-sm bg-white">
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse">
-                              <thead>
-                                <tr className="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-100">
-                                  <th className="p-4">Dispensed?</th>
-                                  <th className="p-4">Medicine</th>
-                                  <th className="p-4">Strength</th>
-                                  <th className="p-4">Dose Pattern</th>
-                                  <th className="p-4">Route</th>
-                                  <th className="p-4">Timing</th>
-                                  <th className="p-4">Duration</th>
-                                  <th className="p-4">Instructions</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-slate-50 text-sm">
-                                {pres.medicines.map((med: any) => (
-                                  <tr key={med.id} className="hover:bg-slate-50/50 transition-colors">
-                                    <td className="p-4">
-                                      {med.isDispensed ? (
-                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-green-50 text-green-700 border border-green-200">
-                                          ✅ Dispensed
-                                        </span>
-                                      ) : (
-                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200">
-                                          ❌ Not Dispensed
-                                        </span>
-                                      )}
-                                    </td>
-                                    <td className="p-4 font-semibold text-slate-800">{med.medicineName}</td>
-                                    <td className="p-4 text-slate-600">{med.strength || '-'}</td>
-                                    <td className="p-4 font-medium text-slate-700">{med.dosage}</td>
-                                    <td className="p-4">
-                                      <span className="inline-flex px-2 py-0.5 text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-100 rounded-md">
-                                        {med.route || 'Oral'}
-                                      </span>
-                                    </td>
-                                    <td className="p-4 text-slate-600">{med.timing || '-'}</td>
-                                    <td className="p-4 text-slate-600 font-medium">{med.duration} Days</td>
-                                    <td className="p-4 text-slate-500 text-xs italic">{med.notes || '-'}</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
+                          {med.notes && (
+                            <p className="text-[11px] text-slate-400 italic mt-1">{med.notes}</p>
+                          )}
                         </div>
-                      </div>
-                    )}
+                      ))}
+                    </div>
                   </div>
                 )}
               </Card>

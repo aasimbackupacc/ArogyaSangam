@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Search, Plus, User, Bed, Calendar, Clipboard, Check } from 'lucide-react';
+import { ArrowLeft, Search, Plus, User, Bed, Calendar, Clipboard, Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
@@ -115,14 +115,15 @@ export function IpdNewAdmission({ basePath }: NewAdmissionProps) {
 
   if (loading) {
     return (
-      <div className="p-8 text-center text-slate-500 font-semibold animate-pulse">
-        Loading admission details...
+      <div className="flex h-64 items-center justify-center gap-3">
+        <Loader2 className="w-6 h-6 animate-spin text-emerald-500" />
+        <span className="text-slate-500 dark:text-slate-400 font-medium text-sm">Loading admission roster…</span>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-6">
       <Button
         variant="ghost"
         onClick={() => {
@@ -134,7 +135,7 @@ export function IpdNewAdmission({ basePath }: NewAdmissionProps) {
             router.push(basePath);
           }
         }}
-        className="text-slate-500 hover:text-slate-900 -ml-2"
+        className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white -ml-2"
       >
         <ArrowLeft className="w-4 h-4 mr-2" /> 
         {selectedPatient ? 'Back to Patient Selection' : 'Back to IPD Patients'}
@@ -143,130 +144,168 @@ export function IpdNewAdmission({ basePath }: NewAdmissionProps) {
       {!selectedPatient ? (
         // Step 1: Select Patient
         <div className="space-y-6">
-          <div>
-            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
-              <Plus className="w-8 h-8 text-indigo-600" /> New Admission
+          <div className="bg-white dark:bg-[#0b1121] p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+              <Plus className="w-6 h-6 text-emerald-500" /> New Inpatient Admission
             </h1>
-            <p className="text-slate-500 mt-1 text-sm">
-              Step 1: Search and select a patient to admit.
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Step 1 of 2: Search and select a registered patient to admit to ward
             </p>
           </div>
 
           <div className="relative">
-            <Search className="w-5 h-5 text-slate-400 absolute left-4 top-3.5" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
             <Input
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search by patient name, phone number..."
-              className="pl-12 h-[50px] rounded-2xl bg-white border-slate-200/80 shadow-sm focus:border-indigo-500 focus:ring-indigo-200 transition-all font-medium text-slate-700"
+              placeholder="Search by patient name or phone number…"
+              className="pl-11 h-11 rounded-xl bg-white dark:bg-[#0b1121] border-slate-200 dark:border-slate-800 dark:text-white shadow-sm text-xs sm:text-sm focus-visible:ring-emerald-500"
             />
           </div>
 
-          <Card className="glass-card shadow-lg border-slate-100/50 overflow-hidden">
-            <CardContent className="p-0">
-              {filteredPatients.length === 0 ? (
-                <div className="p-12 text-center text-slate-400 font-medium">
-                  <User className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                  No patients found matching your search.
+          {/* Mobile Patient Cards (< md) */}
+          <div className="block md:hidden space-y-3">
+            {filteredPatients.length === 0 ? (
+              <div className="bg-white dark:bg-[#0b1121] rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-slate-400 dark:text-slate-500">
+                <User className="w-10 h-10 mx-auto mb-2 opacity-30" />
+                <p className="font-semibold text-sm">No patients found</p>
+              </div>
+            ) : (
+              filteredPatients.map(p => (
+                <div 
+                  key={p.id}
+                  className="bg-white dark:bg-[#0b1121] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col gap-3"
+                >
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-bold text-slate-900 dark:text-white text-sm truncate">{p.name}</h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                        {p.gender} • {getAge(p.dob)} yrs • {p.phone || p.user?.phone || 'N/A'}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    onClick={() => setSelectedPatient(p)}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl h-9"
+                  >
+                    Select Patient & Allocate Bed
+                  </Button>
                 </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-slate-50/50 hover:bg-transparent">
-                      <TableHead className="px-6 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Patient Name</TableHead>
-                      <TableHead className="px-6 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Gender</TableHead>
-                      <TableHead className="px-6 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Age</TableHead>
-                      <TableHead className="px-6 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Phone Number</TableHead>
-                      <TableHead className="px-6 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs text-right">Action</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody className="divide-y divide-slate-100/50">
-                    {filteredPatients.map(p => (
-                      <TableRow key={p.id} className="hover:bg-slate-50/20 transition-colors">
-                        <td className="px-6 py-4 font-bold text-slate-800 text-sm">{p.name}</td>
-                        <td className="px-6 py-4 text-sm text-slate-600 font-semibold">{p.gender}</td>
-                        <td className="px-6 py-4 text-sm text-slate-600 font-semibold">{getAge(p.dob)} yrs</td>
-                        <td className="px-6 py-4 text-sm text-slate-600 font-semibold">{p.phone || p.user?.phone || 'N/A'}</td>
-                        <td className="px-6 py-4 text-right">
-                          <Button
-                            onClick={() => setSelectedPatient(p)}
-                            className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl px-4 py-2 shadow-sm"
-                          >
-                            Admit Patient
-                          </Button>
-                        </td>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table (md+) */}
+          <div className="hidden md:block">
+            <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] shadow-sm rounded-2xl overflow-hidden">
+              <CardContent className="p-0">
+                {filteredPatients.length === 0 ? (
+                  <div className="p-12 text-center text-slate-400 dark:text-slate-500 font-medium">
+                    <User className="w-12 h-12 text-slate-300 dark:text-slate-700 mx-auto mb-3" />
+                    No patients found matching your search.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-slate-50/70 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800">
+                          <TableHead className="px-6 py-3.5 font-bold text-slate-500 dark:text-slate-400 uppercase text-xs">Patient Name</TableHead>
+                          <TableHead className="px-6 py-3.5 font-bold text-slate-500 dark:text-slate-400 uppercase text-xs">Gender</TableHead>
+                          <TableHead className="px-6 py-3.5 font-bold text-slate-500 dark:text-slate-400 uppercase text-xs">Age</TableHead>
+                          <TableHead className="px-6 py-3.5 font-bold text-slate-500 dark:text-slate-400 uppercase text-xs">Phone Number</TableHead>
+                          <TableHead className="px-6 py-3.5 font-bold text-slate-500 dark:text-slate-400 uppercase text-xs text-right">Action</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {filteredPatients.map(p => (
+                          <TableRow key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors">
+                            <TableCell className="px-6 py-4 font-bold text-slate-900 dark:text-white text-sm">{p.name}</TableCell>
+                            <TableCell className="px-6 py-4 text-sm text-slate-600 dark:text-slate-300 font-medium capitalize">{p.gender?.toLowerCase() || '-'}</TableCell>
+                            <TableCell className="px-6 py-4 text-sm text-slate-600 dark:text-slate-300 font-medium">{getAge(p.dob)} yrs</TableCell>
+                            <TableCell className="px-6 py-4 text-sm text-slate-600 dark:text-slate-300 font-medium">{p.phone || p.user?.phone || 'N/A'}</TableCell>
+                            <TableCell className="px-6 py-4 text-right">
+                              <Button
+                                onClick={() => setSelectedPatient(p)}
+                                size="sm"
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl px-3.5 h-8 shadow-sm shadow-emerald-600/20"
+                              >
+                                Admit Patient
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         </div>
       ) : (
         // Step 2: Allocate Bed
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
-            <div>
-              <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
-                Select Available Bed
+            <div className="bg-white dark:bg-[#0b1121] p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+                Select Available Ward Bed
               </h1>
-              <p className="text-slate-500 mt-1 text-sm">
-                Step 2: Choose from available beds in active hospital rooms.
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Step 2 of 2: Choose from available beds across hospital wards
               </p>
             </div>
 
             {availableRoomsWithBeds.length === 0 ? (
-              <Card className="border-slate-100 shadow-md">
-                <CardContent className="p-8 text-center text-slate-500">
-                  <Bed className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                  <h3 className="text-lg font-bold text-slate-700">No beds available</h3>
-                  <p className="text-slate-400 text-sm mt-1">
-                    All hospital beds are currently occupied, cleaning, or in maintenance.
+              <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] shadow-sm rounded-2xl">
+                <CardContent className="p-8 text-center text-slate-500 dark:text-slate-400">
+                  <Bed className="w-12 h-12 text-slate-300 dark:text-slate-700 mx-auto mb-3" />
+                  <h3 className="text-base font-bold text-slate-700 dark:text-slate-300">No beds available</h3>
+                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+                    All hospital beds are currently occupied or undergoing maintenance.
                   </p>
                 </CardContent>
               </Card>
             ) : (
-              <div className="space-y-6">
+              <div className="space-y-4">
                 {availableRoomsWithBeds.map(room => (
-                  <Card key={room.id} className="glass-card shadow-md border-slate-100 overflow-hidden">
-                    <CardHeader className="bg-slate-50/50 border-b border-slate-100/80 px-6 py-4">
-                      <div className="flex justify-between items-center">
-                        <div>
-                          <CardTitle className="text-base font-bold text-slate-800">
+                  <Card key={room.id} className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] shadow-sm rounded-2xl overflow-hidden">
+                    <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 px-4 sm:px-6 py-3.5">
+                      <div className="flex flex-wrap justify-between items-center gap-2">
+                        <div className="min-w-0">
+                          <CardTitle className="text-sm font-bold text-slate-800 dark:text-white truncate">
                             Room {room.roomNumber}
                           </CardTitle>
-                          <CardDescription className="text-xs text-indigo-600 font-semibold mt-0.5">
-                            {room.type.replace('_', ' ')} • Floor {room.floor}
+                          <CardDescription className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5 truncate">
+                            {room.type?.replace('_', ' ')} • Floor {room.floor}
                           </CardDescription>
                         </div>
-                        <span className="bg-indigo-50 border border-indigo-100 text-indigo-700 text-[10px] font-bold px-2.5 py-1 rounded-md">
-                          {room.beds.length} Bed(s) Available
+                        <span className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0">
+                          {room.beds.length} Bed(s) Free
                         </span>
                       </div>
                     </CardHeader>
-                    <CardContent className="p-6">
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <CardContent className="p-4 sm:p-6">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {room.beds.map((bed: any) => {
                           const isSelected = selectedBedId === bed.id;
                           return (
                             <div
                               key={bed.id}
                               onClick={() => setSelectedBedId(bed.id)}
-                              className={`relative flex flex-col items-center justify-center p-4 rounded-2xl border-2 cursor-pointer transition-all ${
+                              className={`relative flex flex-col items-center justify-center p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
                                 isSelected
-                                  ? 'border-indigo-600 bg-indigo-50/30'
-                                  : 'border-slate-100 bg-slate-50/30 hover:border-indigo-200 hover:bg-indigo-50/10'
+                                  ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/40 shadow-sm'
+                                  : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 hover:border-emerald-300 dark:hover:border-emerald-700'
                               }`}
                             >
                               {isSelected && (
-                                <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-indigo-600 flex items-center justify-center text-white border border-white">
-                                  <Check className="w-3 h-3" />
+                                <span className="absolute top-2 right-2 w-4 h-4 rounded-full bg-emerald-600 flex items-center justify-center text-white">
+                                  <Check className="w-2.5 h-2.5" />
                                 </span>
                               )}
-                              <Bed className={`w-7 h-7 mb-2 ${isSelected ? 'text-indigo-600' : 'text-slate-400'}`} />
-                              <span className="text-sm font-bold text-slate-800">{bed.bedNumber}</span>
-                              <span className="text-[10px] font-semibold text-slate-500 mt-1">₹ {bed.pricePerDay || 0}/Day</span>
+                              <Bed className={`w-6 h-6 mb-1.5 ${isSelected ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`} />
+                              <span className="text-xs font-bold text-slate-800 dark:text-white">{bed.bedNumber}</span>
+                              <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">₹ {bed.pricePerDay || 0}/Day</span>
                             </div>
                           );
                         })}
@@ -280,27 +319,27 @@ export function IpdNewAdmission({ basePath }: NewAdmissionProps) {
 
           {/* Allocation Confirmer Panel */}
           <div>
-            <Card className="glass-card shadow-lg border-slate-100">
-              <CardHeader>
-                <CardTitle className="text-lg font-bold text-slate-800">Confirm Admission</CardTitle>
-                <CardDescription>Assign attending doctor and logging notes.</CardDescription>
+            <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] shadow-sm rounded-2xl">
+              <CardHeader className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 p-4 sm:p-5">
+                <CardTitle className="text-base font-bold text-slate-800 dark:text-white">Confirm Admission</CardTitle>
+                <CardDescription className="text-xs text-slate-500 dark:text-slate-400">Assign attending doctor and clinical notes</CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-4 sm:p-5">
                 <form onSubmit={handleAllocate} className="space-y-4">
-                  <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl space-y-3 mb-4">
-                    <div>
-                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wide">Selected Patient</span>
-                      <div className="font-bold text-slate-800 text-sm mt-0.5">{selectedPatient.name}</div>
-                      <div className="text-xs text-slate-400 font-medium mt-0.5">{selectedPatient.gender} • {getAge(selectedPatient.dob)} yrs</div>
+                  <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 p-3.5 rounded-xl space-y-1">
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wide">Selected Patient</span>
+                    <div className="font-bold text-slate-800 dark:text-white text-sm">{selectedPatient.name}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                      {selectedPatient.gender} • {getAge(selectedPatient.dob)} yrs • {selectedPatient.phone}
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Attending Doctor</Label>
+                    <Label className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wide">Attending Doctor</Label>
                     <select
                       value={selectedDoctorId}
                       onChange={e => setSelectedDoctorId(e.target.value)}
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all bg-white text-slate-700 font-medium text-sm"
+                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-medium text-xs sm:text-sm focus:border-emerald-500 outline-none"
                     >
                       <option value="">Assign Attending Doctor</option>
                       {doctors.map(d => (
@@ -310,22 +349,22 @@ export function IpdNewAdmission({ basePath }: NewAdmissionProps) {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Admitting Diagnosis / Notes</Label>
+                    <Label className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wide">Initial Diagnosis / Notes</Label>
                     <textarea
-                      rows={4}
+                      rows={3}
                       value={admittingNotes}
                       onChange={e => setAdmittingNotes(e.target.value)}
-                      placeholder="Admitting reason, initial diagnosis, instructions..."
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all text-slate-700 font-medium text-sm"
+                      placeholder="Admission reason, preliminary diagnosis, dietary or nursing instructions…"
+                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-medium text-xs sm:text-sm focus:border-emerald-500 outline-none"
                     />
                   </div>
 
                   <Button
                     type="submit"
                     disabled={!selectedBedId || submitting}
-                    className="w-full bg-slate-900 hover:bg-slate-800 text-xs font-bold py-3.5 rounded-xl shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-3 rounded-xl shadow-sm shadow-emerald-600/20 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {submitting ? 'Admitting Patient...' : 'Finalize Bed Allocation'}
+                    {submitting ? 'Admitting Patient…' : 'Finalize Bed Allocation'}
                   </Button>
                 </form>
               </CardContent>

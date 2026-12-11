@@ -11,7 +11,10 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  ArrowLeft
+  ArrowLeft,
+  Clock,
+  AlertTriangle,
+  AlertCircle
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -20,11 +23,15 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorStatus, setErrorStatus] = useState<'PENDING_APPROVAL' | 'REJECTED' | 'INVALID' | null>(null);
+  const [errorMessage, setErrorMessage] = useState('');
   const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setErrorStatus(null);
+    setErrorMessage('');
     
     try {
       // Mapping password to otp for backend compatibility
@@ -52,10 +59,19 @@ export default function LoginPage() {
         
         router.push(routes[data.user.role] || '/');
       } else {
-        alert(data.message || 'Login failed');
+        const msg = data.message || 'Login failed';
+        setErrorMessage(msg);
+        if (typeof msg === 'string' && (msg.toLowerCase().includes('pending approval') || msg.toLowerCase().includes('waiting for approval'))) {
+          setErrorStatus('PENDING_APPROVAL');
+        } else if (typeof msg === 'string' && msg.toLowerCase().includes('rejected')) {
+          setErrorStatus('REJECTED');
+        } else {
+          setErrorStatus('INVALID');
+        }
       }
     } catch (error) {
-      alert('Network error');
+      setErrorMessage('Network error connecting to authentication server.');
+      setErrorStatus('INVALID');
     } finally {
       setLoading(false);
     }
@@ -71,7 +87,7 @@ export default function LoginPage() {
         playsInline
         className="absolute inset-0 w-full h-full object-cover z-0"
       >
-        <source src="/Hospital_lobby.mp4" type="video/mp4" />
+        <source src="/Arogyasangam-loginvideo.mp4" type="video/mp4" />
       </video>
 
       {/* Background Overlay for better readability */}
@@ -80,16 +96,66 @@ export default function LoginPage() {
       <div className="w-full max-w-[480px] relative z-10">
         
         {/* Login Card */}
-        <div className="w-full bg-white rounded-[2rem] shadow-2xl p-8 sm:p-12 relative">
+        <div className="w-full bg-white rounded-[2rem] shadow-2xl p-6 sm:p-10 relative">
           
-          <Link href="/" className="absolute top-6 left-6 p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors" title="Back to Home">
+          <Link href="/" className="inline-flex sm:absolute sm:top-6 sm:left-6 p-2.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors mb-2 sm:mb-0" title="Back to Home" aria-label="Back to Home">
             <ArrowLeft className="w-5 h-5" />
           </Link>
 
-          <div className="text-center mb-8">
+          <div className="text-center mb-6 sm:mb-8">
             <h2 className="text-2xl font-bold text-slate-900 mb-2">Welcome Back!</h2>
             <p className="text-slate-500 text-sm">Sign in to continue to your account</p>
           </div>
+
+          {/* Pending Approval Notice */}
+          {errorStatus === 'PENDING_APPROVAL' && (
+            <div className="mb-6 p-4 rounded-2xl bg-amber-50/90 border border-amber-200 text-amber-900 shadow-sm animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center shrink-0 mt-0.5 text-amber-600">
+                  <Clock className="w-4 h-4 animate-pulse" />
+                </div>
+                <div className="space-y-1.5 flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <h4 className="font-bold text-xs sm:text-sm text-amber-950">Waiting for Super Admin Approval</h4>
+                    <span className="text-[9px] uppercase font-black px-2 py-0.5 rounded-full bg-amber-200 text-amber-800 tracking-wider shrink-0">
+                      Pending
+                    </span>
+                  </div>
+                  <p className="text-xs text-amber-800 leading-relaxed font-medium">
+                    Your registration request has been submitted and is waiting for review and approval by the Super Admin. You will be able to log in as soon as your account is approved.
+                  </p>
+                  <div className="text-[11px] text-amber-700 pt-1.5 border-t border-amber-200/60 font-medium">
+                    Need immediate access? Contact Super Admin at <span className="font-semibold underline">support@arogyasangam.in</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Rejected Notice */}
+          {errorStatus === 'REJECTED' && (
+            <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 shadow-sm animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-xl bg-rose-100 flex items-center justify-center shrink-0 mt-0.5 text-rose-600">
+                  <AlertTriangle className="w-4 h-4" />
+                </div>
+                <div className="space-y-1 flex-1">
+                  <h4 className="font-bold text-xs sm:text-sm text-rose-950">Registration Declined</h4>
+                  <p className="text-xs text-rose-800 leading-relaxed font-medium">
+                    {errorMessage}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* General Error Notice */}
+          {errorStatus === 'INVALID' && (
+            <div className="mb-6 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2.5 shadow-sm animate-in fade-in duration-200">
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
 
           <form onSubmit={handleLogin} className="space-y-5">
             {/* Mobile Number */}
@@ -136,7 +202,7 @@ export default function LoginPage() {
             </div>
 
             {/* Remember & Forgot */}
-            <div className="flex items-center justify-between mt-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 mt-6">
               <label className="flex items-center gap-2 cursor-pointer group">
                 <div className="relative flex items-center justify-center">
                   <input type="checkbox" className="peer sr-only" defaultChecked />

@@ -145,4 +145,49 @@ export class PatientService {
       orderBy: { uploadedAt: 'desc' }
     });
   }
+
+  async getBills(tenantId: string, userId: string) {
+    const patient = await this.getPatientByUserId(tenantId, userId);
+
+    return this.prisma.bill.findMany({
+      where: {
+        OR: [
+          { patientId: patient.id },
+          ...(patient.phone ? [{ patient: { phone: patient.phone } }] : []),
+        ],
+      },
+      include: {
+        items: true,
+        patient: { select: { id: true, name: true, phone: true, gender: true, dob: true } },
+        tenant: { select: { id: true, name: true, address: true, contactPhone: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async generateBillPdf(tenantId: string, userId: string, billId: string): Promise<{ buffer: Buffer; billNumber: string }> {
+    const patient = await this.getPatientByUserId(tenantId, userId);
+
+    const bill = await this.prisma.bill.findFirst({
+      where: {
+        id: billId,
+        OR: [
+          { patientId: patient.id },
+          ...(patient.phone ? [{ patient: { phone: patient.phone } }] : []),
+        ],
+      },
+      include: {
+        items: true,
+        patient: true,
+        tenant: { select: { name: true, address: true, contactPhone: true } },
+      },
+    });
+
+    if (!bill) {
+      throw new NotFoundException('Invoice not found');
+    }
+
+    const buffer = await this.pdfService.generateInvoicePdf(bill);
+    return { buffer, billNumber: bill.billNumber };
+  }
 }

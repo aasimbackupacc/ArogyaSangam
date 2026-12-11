@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PdfService } from '../pdf/pdf.service';
-import { Role } from '@prisma/client';
+import { Role, ApprovalStatus } from '@prisma/client';
 
 @Injectable()
 export class DoctorService {
@@ -38,8 +38,8 @@ export class DoctorService {
     const doctor = await this.getDoctorByUserId(tenantId, userId);
     return this.prisma.patient.findMany({
       where: {
-        tenantId,
         OR: [
+          { tenantId },
           { opdVisits: { some: { doctorId: doctor.id } } },
           { appointments: { some: { doctorId: doctor.id } } },
           { bedAllocations: { some: { doctorId: doctor.id } } }
@@ -127,23 +127,71 @@ export class DoctorService {
     });
   }
 
-  async createPatient(tenantId: string, data: { name: string; phone: string; dateOfBirth: Date; gender: string; address?: string; bloodGroup?: string }) {
-    const existingUser = await this.prisma.user.findUnique({ where: { phone: data.phone } });
-    if (existingUser) throw new BadRequestException('Phone number already in use');
+  async createPatient(
+    tenantId: string,
+    data: {
+      name: string;
+      phone: string;
+      dob?: string | Date;
+      dateOfBirth?: string | Date;
+      gender?: string;
+      address?: string;
+      addressLine1?: string;
+      city?: string;
+      state?: string;
+      bloodGroup?: string;
+    },
+  ) {
+    const cleanName = data.name?.trim();
+    if (!cleanName) throw new BadRequestException('Patient name is required');
+
+    const cleanPhone = data.phone?.trim();
+    if (!cleanPhone) throw new BadRequestException('Phone number is required');
+
+    // Reuse existing patient record in the same tenant for returning walk-ins
+    const existingPatient = await this.prisma.patient.findFirst({
+      where: { tenantId, phone: cleanPhone },
+    });
+    if (existingPatient) {
+      return existingPatient;
+    }
+
+    const rawDob = data.dob || data.dateOfBirth;
+    const parsedDob = rawDob ? new Date(rawDob) : new Date('1995-01-01');
+    const dob = Number.isNaN(parsedDob.getTime()) ? new Date('1995-01-01') : parsedDob;
+    const gender = data.gender || 'OTHER';
+    const addressLine1 = data.addressLine1?.trim() || data.address?.trim() || null;
+
+    const existingUser = await this.prisma.user.findUnique({ where: { phone: cleanPhone } });
 
     return this.prisma.$transaction(async (prisma) => {
-      const user = await prisma.user.create({
-        data: { tenantId, phone: data.phone, role: Role.PATIENT, isActive: true },
-      });
+      let userId: string | undefined;
+      if (!existingUser) {
+        const user = await prisma.user.create({
+          data: {
+            tenantId,
+            name: cleanName,
+            phone: cleanPhone,
+            role: Role.PATIENT,
+            isActive: true,
+            approvalStatus: ApprovalStatus.APPROVED,
+          },
+        });
+        userId = user.id;
+      }
 
       return prisma.patient.create({
         data: {
           tenantId,
-          userId: user.id,
-          name: data.name,
-          phone: data.phone,
-          dob: new Date(data.dateOfBirth),
-          gender: data.gender,
+          ...(userId ? { userId } : {}),
+          name: cleanName,
+          phone: cleanPhone,
+          dob,
+          gender,
+          addressLine1,
+          city: data.city?.trim() || null,
+          state: data.state?.trim() || null,
+          bloodGroup: data.bloodGroup || null,
         },
       });
     });
@@ -187,7 +235,7 @@ export class DoctorService {
     });
   }
 
-  async createWalkinAppointment(tenantId: string, userId: string, patientId: string) {
+  async createWalkinAppointment(tenantId: string, userId: string, patientId: string, reason?: string) {
     const doctor = await this.getDoctorByUserId(tenantId, userId);
 
     const existingAppointment = await this.prisma.appointment.findFirst({
@@ -206,16 +254,41 @@ export class DoctorService {
       return existingAppointment;
     }
 
+    const now = new Date();
+    const timeSlot = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
     const appointment = await this.prisma.appointment.create({
       data: {
         tenantId,
         patientId,
         doctorId: doctor.id,
-        date: new Date(),
-        reason: 'Direct Walk-in Consultation',
+        date: now,
+        timeSlot,
+        reason: reason?.trim() || 'Direct Walk-in Consultation',
         status: 'IN_CONSULTATION',
       }
     });
+
+    const startOfDay = new Date(now);
+    startOfDay.setHours(0, 0, 0, 0);
+    const existingVisit = await this.prisma.opdVisit.findFirst({
+      where: {
+        tenantId,
+        doctorId: doctor.id,
+        patientId,
+        visitDate: { gte: startOfDay },
+      },
+    });
+    if (!existingVisit) {
+      await this.prisma.opdVisit.create({
+        data: {
+          tenantId,
+          doctorId: doctor.id,
+          patientId,
+          visitDate: now,
+        },
+      });
+    }
     
     return appointment;
   }

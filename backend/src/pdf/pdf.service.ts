@@ -89,7 +89,7 @@ export class PdfService {
       const headerY = margin;
       
       drawIcon('logo', margin, headerY + 4, '#003B95');
-      doc.font('Helvetica').fontSize(22).fillColor('#003B95').text(data.clinicName || 'Duocare', margin + 25, headerY);
+      doc.font('Helvetica').fontSize(22).fillColor('#003B95').text(data.clinicName || 'Arogya Sangam', margin + 25, headerY);
       doc.font('Helvetica').fontSize(9).fillColor('#64748b').text('Care. Compassion. Cure.', margin + 25, headerY + 28);
 
       const docInfoX = pageWidth - margin - 150;
@@ -416,7 +416,155 @@ export class PdfService {
       doc.font('Helvetica').fontSize(8).fillColor('#475569').text('Thank you for trusting us with your health.', margin, bannerY + 14, { width: bannerMidX - margin - 110, align: 'right' });
 
       doc.circle(bannerMidX + 20, bannerY + 17, 4).fillAndStroke('#003B95', '#003B95');
-      doc.font('Helvetica').fontSize(8).fillColor('#475569').text('Duocare Clinic, Your Health, Our Priority.', bannerMidX + 30, bannerY + 14);
+      doc.font('Helvetica').fontSize(8).fillColor('#475569').text('Arogya Sangam Clinic, Your Health, Our Priority.', bannerMidX + 30, bannerY + 14);
+
+      doc.end();
+    });
+  }
+
+  async generateInvoicePdf(bill: any): Promise<Buffer> {
+    return new Promise((resolve, reject) => {
+      const doc = new PDFDocument({ size: 'A4', margin: 40 });
+      const buffers: Buffer[] = [];
+      doc.on('data', buffers.push.bind(buffers));
+      doc.on('end', () => resolve(Buffer.concat(buffers)));
+      doc.on('error', reject);
+
+      const pageWidth = doc.page.width;
+      const pageHeight = doc.page.height;
+      const margin = 40;
+      const contentWidth = pageWidth - margin * 2;
+
+      const clinicName = bill.tenant?.name || 'Arogya Sangam Hospital';
+      const billDate = bill.date ? new Date(bill.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+      const dueDate = bill.dueDate ? new Date(bill.dueDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : null;
+
+      // 1. Header Banner
+      doc.roundedRect(margin, margin, contentWidth, 72, 8).fill('#064e3b');
+      doc.font('Helvetica-Bold').fontSize(18).fillColor('#FFFFFF').text(clinicName, margin + 18, margin + 16, { width: contentWidth - 180 });
+      doc.font('Helvetica').fontSize(9).fillColor('#A7F3D0').text('Official Billing Statement & Healthcare Receipt', margin + 18, margin + 40);
+
+      doc.font('Helvetica-Bold').fontSize(14).fillColor('#FFFFFF').text(bill.billNumber || 'INVOICE', margin, margin + 16, { align: 'right', width: contentWidth - 18 });
+      doc.font('Helvetica').fontSize(9).fillColor('#D1FAE5').text(`Date: ${billDate}`, margin, margin + 36, { align: 'right', width: contentWidth - 18 });
+      if (dueDate) {
+        doc.text(`Due: ${dueDate}`, margin, margin + 49, { align: 'right', width: contentWidth - 18 });
+      }
+
+      // 2. Patient & Payment Metadata Cards
+      let y = margin + 90;
+      const cardWidth = (contentWidth - 14) / 2;
+      doc.roundedRect(margin, y, cardWidth, 78, 8).fillAndStroke('#F8FAFC', '#E2E8F0');
+      doc.roundedRect(margin + cardWidth + 14, y, cardWidth, 78, 8).fillAndStroke('#F8FAFC', '#E2E8F0');
+
+      const age = bill.patient?.dob
+        ? Math.max(0, new Date().getFullYear() - new Date(bill.patient.dob).getFullYear())
+        : null;
+
+      doc.font('Helvetica-Bold').fontSize(8).fillColor('#64748B').text('BILLED TO PATIENT', margin + 14, y + 12);
+      doc.font('Helvetica-Bold').fontSize(11).fillColor('#0F172A').text(bill.patient?.name || 'Patient', margin + 14, y + 26, { width: cardWidth - 28 });
+      doc.font('Helvetica').fontSize(9).fillColor('#475569').text(
+        `Phone: ${bill.patient?.phone || 'N/A'}`,
+        margin + 14,
+        y + 44,
+        { width: cardWidth - 28 }
+      );
+      doc.text(
+        `${bill.patient?.gender || 'N/A'}${age !== null ? ` • ${age} yrs` : ''}`,
+        margin + 14,
+        y + 57,
+        { width: cardWidth - 28 }
+      );
+
+      const rightX = margin + cardWidth + 28;
+      const statusColor = bill.status === 'PAID' ? '#059669' : bill.status === 'PARTIALLY_PAID' ? '#D97706' : '#E11D48';
+      doc.font('Helvetica-Bold').fontSize(8).fillColor('#64748B').text('PAYMENT SUMMARY', rightX, y + 12);
+      doc.font('Helvetica-Bold').fontSize(11).fillColor(statusColor).text(`Status: ${bill.status || 'UNPAID'}`, rightX, y + 26, { width: cardWidth - 28 });
+      doc.font('Helvetica').fontSize(9).fillColor('#475569').text(
+        `Payment Method: ${bill.paymentMethod || 'N/A'}`,
+        rightX,
+        y + 44,
+        { width: cardWidth - 28 }
+      );
+      doc.text(`Currency: INR (Rs.)`, rightX, y + 57, { width: cardWidth - 28 });
+
+      // 3. Line Items Table
+      y += 96;
+      doc.roundedRect(margin, y, contentWidth, 26, 4).fill('#ECFDF5');
+      doc.font('Helvetica-Bold').fontSize(9).fillColor('#065F46');
+      doc.text('#', margin + 10, y + 8, { width: 25 });
+      doc.text('ITEM DESCRIPTION', margin + 38, y + 8, { width: 245 });
+      doc.text('UNIT PRICE', margin + 290, y + 8, { width: 75, align: 'right' });
+      doc.text('QTY', margin + 370, y + 8, { width: 45, align: 'center' });
+      doc.text('AMOUNT', margin + 420, y + 8, { width: contentWidth - 432, align: 'right' });
+
+      y += 30;
+      const items = Array.isArray(bill.items) ? bill.items : [];
+      items.forEach((it: any, idx: number) => {
+        if (y > pageHeight - 170) {
+          doc.addPage();
+          y = margin;
+        }
+        const unitPrice = Number(it.unitPrice || 0);
+        const quantity = Number(it.quantity || 1);
+        const totalPrice = Number(it.totalPrice ?? unitPrice * quantity);
+
+        doc.font('Helvetica').fontSize(9.5).fillColor('#1E293B');
+        doc.text(String(idx + 1), margin + 10, y, { width: 25 });
+        doc.text(it.description || '-', margin + 38, y, { width: 245 });
+        doc.text(`Rs. ${unitPrice.toFixed(2)}`, margin + 290, y, { width: 75, align: 'right' });
+        doc.text(String(quantity), margin + 370, y, { width: 45, align: 'center' });
+        doc.font('Helvetica-Bold').text(`Rs. ${totalPrice.toFixed(2)}`, margin + 420, y, { width: contentWidth - 432, align: 'right' });
+
+        y += 22;
+        doc.moveTo(margin, y - 4).lineTo(margin + contentWidth, y - 4).lineWidth(0.5).strokeColor('#E2E8F0').stroke();
+      });
+
+      // 4. Totals Summary Box
+      y += 12;
+      if (y > pageHeight - 150) {
+        doc.addPage();
+        y = margin;
+      }
+
+      const subtotal = Number(bill.subtotal || 0);
+      const discountPct = Number(bill.discount || 0);
+      const discountAmt = subtotal * (discountPct / 100);
+      const postDiscount = Math.max(0, subtotal - discountAmt);
+      const taxPct = Number(bill.tax || 0);
+      const taxAmt = postDiscount * (taxPct / 100);
+      const grandTotal = Number(bill.total ?? (postDiscount + taxAmt));
+
+      const summaryX = margin + contentWidth - 220;
+      doc.roundedRect(summaryX, y, 220, 92, 8).fillAndStroke('#F8FAFC', '#E2E8F0');
+      doc.font('Helvetica').fontSize(9).fillColor('#475569');
+      doc.text('Subtotal:', summaryX + 14, y + 12);
+      doc.font('Helvetica-Bold').fillColor('#0F172A').text(`Rs. ${subtotal.toFixed(2)}`, summaryX + 14, y + 12, { align: 'right', width: 192 });
+
+      doc.font('Helvetica').fillColor('#059669').text(`Discount (${discountPct}%):`, summaryX + 14, y + 28);
+      doc.font('Helvetica-Bold').text(`- Rs. ${discountAmt.toFixed(2)}`, summaryX + 14, y + 28, { align: 'right', width: 192 });
+
+      doc.font('Helvetica').fillColor('#475569').text(`Tax / GST (${taxPct}%):`, summaryX + 14, y + 44);
+      doc.font('Helvetica-Bold').fillColor('#0F172A').text(`Rs. ${taxAmt.toFixed(2)}`, summaryX + 14, y + 44, { align: 'right', width: 192 });
+
+      doc.moveTo(summaryX + 14, y + 61).lineTo(summaryX + 206, y + 61).lineWidth(0.75).strokeColor('#CBD5E1').stroke();
+      doc.font('Helvetica-Bold').fontSize(11).fillColor('#064e3b').text('Grand Total:', summaryX + 14, y + 69);
+      doc.text(`Rs. ${grandTotal.toFixed(2)}`, summaryX + 14, y + 69, { align: 'right', width: 192 });
+
+      // 5. Notes
+      if (bill.notes) {
+        doc.font('Helvetica-Bold').fontSize(8).fillColor('#64748B').text('NOTES / INSTRUCTIONS', margin, y + 6);
+        doc.font('Helvetica').fontSize(9).fillColor('#334155').text(bill.notes, margin, y + 20, { width: contentWidth - 240 });
+      }
+
+      // 6. Footer Banner
+      const bannerY = pageHeight - margin - 32;
+      doc.roundedRect(margin, bannerY, contentWidth, 32, 6).fill('#F8FAFC');
+      doc.font('Helvetica').fontSize(8).fillColor('#64748B').text(
+        `This is a computer-generated invoice issued on behalf of ${clinicName} via Arogya Sangam. No signature is required.`,
+        margin + 12,
+        bannerY + 11,
+        { align: 'center', width: contentWidth - 24 }
+      );
 
       doc.end();
     });

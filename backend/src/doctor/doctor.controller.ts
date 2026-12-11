@@ -56,8 +56,12 @@ export class DoctorController {
   }
 
   @Post('patients/:patientId/walkin')
-  createWalkinAppointment(@CurrentUser() user: any, @Param('patientId') patientId: string) {
-    return this.doctorService.createWalkinAppointment(user.tenantId, user.id, patientId);
+  createWalkinAppointment(
+    @CurrentUser() user: any,
+    @Param('patientId') patientId: string,
+    @Body() body?: { reason?: string }
+  ) {
+    return this.doctorService.createWalkinAppointment(user.tenantId, user.id, patientId, body?.reason);
   }
 
   @Get('appointments/:id')

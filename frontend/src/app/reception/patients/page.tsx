@@ -66,13 +66,13 @@ export default function ManagePatientsPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold text-slate-900">Patients</h1>
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-4 sm:mb-8">
+        <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-white">Patients</h1>
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
-          <DialogTrigger render={<Button />}>
+          <DialogTrigger render={<Button className="w-full sm:w-auto" />}>
             Register Patient
           </DialogTrigger>
-          <DialogContent className="max-w-md">
+          <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Register New Patient</DialogTitle>
             </DialogHeader>
@@ -116,7 +116,36 @@ export default function ManagePatientsPage() {
         </Dialog>
       </div>
 
-      <div className="rounded-md border bg-white">
+      {/* Mobile Patient Cards */}
+      <div className="md:hidden space-y-3 mb-4">
+        {patients.length === 0 ? (
+          <div className="p-6 text-center rounded-xl border bg-white dark:bg-slate-900 dark:border-slate-800 text-sm text-slate-500">
+            No patients found.
+          </div>
+        ) : (
+          patients.map((p: any) => (
+            <div key={p.id} className="p-4 rounded-xl border bg-white dark:bg-slate-900 dark:border-slate-800 space-y-2 shadow-sm">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{p.name}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{p.phone}</p>
+                </div>
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shrink-0">
+                  {p.bloodGroup || '-'}
+                </span>
+              </div>
+              <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-400 pt-1.5 border-t border-slate-100 dark:border-slate-800">
+                <span>Age: {p.age}</span>
+                <span>•</span>
+                <span>Gender: {p.gender}</span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden md:block rounded-md border bg-white dark:bg-slate-950 dark:border-slate-800">
         <Table>
           <TableHeader>
             <TableRow>

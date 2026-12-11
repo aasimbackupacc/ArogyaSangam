@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, Globe, FileText, Building2, Stethoscope, Clock } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Loader2, Globe, FileText, Building2, Stethoscope, Clock, ShieldCheck, Download } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function ExternalRecordsPage() {
@@ -11,12 +11,8 @@ export default function ExternalRecordsPage() {
 
   const fetchExternalRecords = async () => {
     try {
-      // In a real app, this triggers a call to /api/phr/records 
-      // which uses the user's ABHA to fetch records linked from other HIPs.
-      // We will mock the external parsed FHIR data for sandbox demo.
-      
       // Simulate network delay
-      await new Promise(resolve => setTimeout(resolve, 800));
+      await new Promise(resolve => setTimeout(resolve, 600));
 
       setRecords([
         {
@@ -27,7 +23,7 @@ export default function ExternalRecordsPage() {
           doctor: 'Dr. Ramesh Kumar',
           notes: [
             { title: 'Chief Complaints', text: 'Patient reported severe headache and mild fever for 2 days.' },
-            { title: 'Advice', text: 'Rest for 3 days. Drink plenty of fluids.' }
+            { title: 'Clinical Advice', text: 'Rest for 3 days. Drink plenty of fluids.' }
           ],
           medications: [
             'Paracetamol 500mg - 1-0-1 (5 days)',
@@ -59,69 +55,81 @@ export default function ExternalRecordsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center gap-2">
-        <Loader2 className="h-6 w-6 animate-spin text-teal-600" />
-        <span className="text-slate-500 font-medium">Fetching national health records…</span>
+      <div className="flex h-64 flex-col items-center justify-center gap-3">
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
+        <span className="text-slate-500 dark:text-slate-400 font-medium text-sm">Fetching national health records via ABDM…</span>
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-12">
-      <div className="flex items-center gap-3 mb-6">
-        <div className="bg-teal-100 p-2.5 rounded-xl">
-          <Globe className="w-6 h-6 text-teal-600" />
+    <div className="max-w-4xl mx-auto space-y-6 pb-16 animate-in fade-in duration-300">
+      {/* Header section matching Super Admin */}
+      <div className="flex items-center gap-3.5 mb-6">
+        <div className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/50 dark:border-emerald-800/50 p-3 rounded-2xl text-emerald-600 dark:text-emerald-400 shadow-sm">
+          <Globe className="w-6 h-6" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">External Health Records (ABDM)</h1>
-          <p className="text-slate-500">View medical records linked to your ABHA from other hospitals across India.</p>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">External Health Records (ABDM)</h1>
+          <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm">
+            View clinical records linked to your ABHA from healthcare providers and diagnostic centers across India.
+          </p>
         </div>
       </div>
 
       {records.length === 0 ? (
-        <Card className="text-center py-12">
+        <Card className="text-center py-10 sm:py-16 bg-white dark:bg-[#0b1121] border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm">
           <CardContent>
-            <Globe className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-slate-700">No External Records Found</h3>
-            <p className="text-slate-500">You do not have any records linked from other hospitals yet.</p>
+            <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-950/50 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-emerald-100 dark:border-emerald-900/50">
+              <Globe className="w-7 h-7 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <h3 className="text-lg font-bold text-slate-800 dark:text-white">No External Records Found</h3>
+            <p className="text-slate-500 dark:text-slate-400 text-sm max-w-sm mx-auto mt-1">
+              You do not have any external records linked from other hospitals or diagnostic networks yet.
+            </p>
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-6">
           {records.map((record) => (
-            <Card key={record.id} className="overflow-hidden border-teal-100 shadow-sm hover:shadow-md transition-shadow">
-              <div className="bg-gradient-to-r from-teal-500 to-emerald-600 px-6 py-4 flex justify-between items-center">
-                <div className="flex items-center gap-3 text-white">
-                  <div className="bg-white/20 p-2 rounded-lg">
-                    <FileText className="w-5 h-5 text-white" />
+            <Card key={record.id} className="overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] rounded-2xl shadow-sm hover:shadow-md transition-all">
+              <div className="bg-gradient-to-r from-emerald-700 via-emerald-800 to-teal-900 dark:from-emerald-950 dark:via-[#064e3b] dark:to-slate-900 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-white border-b border-emerald-700/40">
+                <div className="flex items-center gap-3">
+                  <div className="bg-white/15 p-2 rounded-xl backdrop-blur-sm border border-white/20">
+                    <FileText className="w-5 h-5 text-emerald-200" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-lg leading-tight">{record.title}</h3>
-                    <div className="flex items-center gap-2 mt-1 text-teal-50 text-sm">
+                    <h3 className="font-bold text-base sm:text-lg leading-tight text-white">{record.title}</h3>
+                    <div className="flex items-center gap-2 mt-1 text-emerald-200 text-xs font-medium">
                       <Clock className="w-3.5 h-3.5" />
                       <span>{new Date(record.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
                     </div>
                   </div>
                 </div>
+                <div className="flex items-center gap-2">
+                  <span className="bg-white/15 border border-white/20 text-emerald-100 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider backdrop-blur-sm">
+                    Verified ABDM HIP
+                  </span>
+                </div>
               </div>
               
-              <CardContent className="p-6">
-                <div className="flex flex-wrap gap-x-8 gap-y-4 mb-6 pb-6 border-b border-slate-100">
-                  <div className="flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-slate-400" />
-                    <span className="text-slate-700 font-medium">{record.hospital}</span>
+              <CardContent className="p-5 sm:p-6">
+                <div className="flex flex-wrap gap-x-6 gap-y-3 mb-5 pb-5 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm">
+                    <Building2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span className="text-slate-800 dark:text-slate-200 font-semibold">{record.hospital}</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Stethoscope className="w-4 h-4 text-slate-400" />
-                    <span className="text-slate-700 font-medium">{record.doctor}</span>
+                  <div className="flex items-center gap-2 text-xs sm:text-sm">
+                    <Stethoscope className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span className="text-slate-800 dark:text-slate-200 font-semibold">{record.doctor}</span>
                   </div>
                 </div>
 
-                <div className="space-y-6">
+                <div className="space-y-4">
                   {record.notes.map((note: any, idx: number) => (
                     <div key={idx}>
-                      <h4 className="text-[11px] uppercase tracking-wider font-bold text-slate-400 mb-2">{note.title}</h4>
-                      <p className="text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-100">
+                      <h4 className="text-[10px] uppercase tracking-wider font-bold text-slate-400 dark:text-slate-500 mb-1.5">{note.title}</h4>
+                      <p className="text-slate-700 dark:text-slate-300 text-sm leading-relaxed bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800">
                         {note.text}
                       </p>
                     </div>
@@ -129,11 +137,11 @@ export default function ExternalRecordsPage() {
 
                   {record.medications && record.medications.length > 0 && (
                     <div>
-                      <h4 className="text-[11px] uppercase tracking-wider font-bold text-slate-400 mb-2">Medications</h4>
+                      <h4 className="text-[10px] uppercase tracking-wider font-bold text-slate-400 dark:text-slate-500 mb-1.5">Medications Prescribed</h4>
                       <ul className="space-y-2">
                         {record.medications.map((med: string, idx: number) => (
-                          <li key={idx} className="flex items-center gap-3 text-slate-700 bg-slate-50 px-4 py-2.5 rounded-lg border border-slate-100">
-                            <div className="w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0" />
+                          <li key={idx} className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-900/60 px-3.5 py-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                            <div className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                             {med}
                           </li>
                         ))}

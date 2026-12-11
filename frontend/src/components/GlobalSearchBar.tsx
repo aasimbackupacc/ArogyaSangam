@@ -124,19 +124,19 @@ export default function GlobalSearchBar({ placeholder, defaultCategory, onLocati
   const defaultPlaceholder = `Search doctors, hospitals, labs, pharmacies in ${location}...`;
 
   return (
-    <div className="flex flex-col md:flex-row bg-white rounded-xl shadow-lg shadow-slate-200/50 border border-slate-100 overflow-visible relative w-full text-left">
+    <div className="flex flex-row bg-white dark:bg-slate-900 rounded-full shadow-sm border border-slate-100 dark:border-slate-800 overflow-visible relative w-full text-left md:p-1">
       {/* Location Dropdown */}
-      <div ref={locationRef} className="flex items-center px-4 py-3 md:w-1/4 border-b md:border-b-0 md:border-r border-slate-200 relative cursor-pointer" onClick={() => setShowLocationDropdown(true)}>
-        <MapPin className="text-slate-400 mr-2 h-5 w-5 shrink-0" />
+      <div ref={locationRef} className="flex items-center px-2.5 sm:px-3 md:px-5 py-2 md:w-1/4 border-r border-slate-100 dark:border-slate-800 relative cursor-pointer shrink-0" onClick={() => setShowLocationDropdown(true)}>
+        <MapPin className="text-slate-400 mr-1 sm:mr-1.5 h-4 w-4 md:h-5 md:w-5 shrink-0" />
         <input 
           type="text" 
           placeholder="Detecting..." 
-          className="w-full outline-none text-slate-700 bg-transparent text-sm md:text-base font-medium cursor-pointer" 
+          className="w-16 sm:w-20 md:w-full outline-none text-slate-600 dark:text-slate-300 bg-transparent text-[12px] md:text-sm font-medium cursor-pointer truncate" 
           value={isDetectingLocation ? 'Detecting...' : location} 
           onChange={(e) => setLocation(e.target.value)}
           onFocus={() => setShowLocationDropdown(true)}
         />
-        <ChevronDown className="text-slate-400 h-4 w-4 shrink-0" />
+        <ChevronDown className="text-slate-400 h-4 w-4 shrink-0 ml-0.5 sm:ml-1" />
         
         <AnimatePresence>
           {showLocationDropdown && (
@@ -144,17 +144,18 @@ export default function GlobalSearchBar({ placeholder, defaultCategory, onLocati
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 10 }}
-              className="absolute top-full left-0 w-full mt-2 bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden z-50"
+              className="absolute top-full left-0 w-[260px] max-w-[calc(100vw-2rem)] md:w-full mt-2 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-100 dark:border-slate-800 overflow-hidden z-50"
             >
               <div 
-                className="flex items-center gap-2 px-4 py-3 hover:bg-sky-50 text-sky-500 cursor-pointer border-b border-slate-100 transition-colors"
+                className="flex items-center gap-2 px-4 py-3 hover:bg-sky-50 dark:hover:bg-sky-900/30 text-sky-500 cursor-pointer border-b border-slate-100 dark:border-slate-800 transition-colors"
                 onClick={(e) => {
                   e.stopPropagation();
                   setShowLocationDropdown(false);
                   detectLocation();
                 }}
               >
-                <span className="text-sm font-semibold ml-8">Use my location</span>
+                <MapPin className="h-4 w-4 shrink-0" />
+                <span className="text-sm font-semibold">Use my location</span>
               </div>
               <div className="py-2">
                 {locationSuggestions.map((suggestion, idx) => {
@@ -163,18 +164,18 @@ export default function GlobalSearchBar({ placeholder, defaultCategory, onLocati
                   return (
                     <div 
                       key={idx}
-                      className="flex items-center gap-4 px-4 py-3 hover:bg-slate-50 cursor-pointer transition-colors border-b border-slate-50 last:border-0"
+                      className="flex items-center gap-4 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-colors border-b border-slate-50 dark:border-slate-800 last:border-0"
                       onClick={(e) => {
                         e.stopPropagation();
                         setLocation(cityName);
                         setShowLocationDropdown(false);
                       }}
                     >
-                      <div className="bg-slate-100 p-2 rounded-full shrink-0">
+                      <div className="bg-slate-100 dark:bg-slate-800 p-2 rounded-full shrink-0">
                         <Search className="h-4 w-4 text-slate-400" />
                       </div>
                       <div className="flex flex-col overflow-hidden">
-                        <span className="text-sm font-medium text-slate-700 truncate">{cityName}</span>
+                        <span className="text-sm font-medium text-slate-700 dark:text-slate-300 truncate">{cityName}</span>
                         {subtitle && <span className="text-xs text-slate-400 truncate">{subtitle}</span>}
                       </div>
                       <div className="ml-auto text-[10px] text-slate-400 uppercase tracking-wider font-semibold shrink-0">
@@ -193,18 +194,28 @@ export default function GlobalSearchBar({ placeholder, defaultCategory, onLocati
       </div>
 
       {/* Global Search */}
-      <div ref={searchRef} className="flex items-center px-4 py-3 md:w-3/4 relative">
-        <Search className="text-slate-400 mr-3 h-5 w-5 shrink-0" />
+      <div ref={searchRef} className="flex items-center px-2.5 sm:px-3 md:px-5 py-2 flex-1 md:w-3/4 md:relative group min-w-0">
+        <Search className="text-slate-400 mr-1.5 sm:mr-2 h-4 w-4 md:h-5 md:w-5 shrink-0" />
         <input 
           type="text" 
           placeholder={placeholder || defaultPlaceholder} 
-          className="w-full outline-none text-slate-700 bg-transparent text-sm md:text-base" 
+          className="w-full min-w-0 outline-none text-slate-600 dark:text-slate-300 bg-transparent text-[12px] md:text-sm font-medium truncate" 
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           onFocus={() => { if (searchQuery.length >= 2) setShowSearchDropdown(true); }}
         />
-        {isSearching && (
-          <div className="w-4 h-4 border-2 border-violet-500 border-t-transparent rounded-full animate-spin"></div>
+        {isSearching ? (
+          <div className="w-4 h-4 border-2 border-teal-500 border-t-transparent rounded-full animate-spin ml-2 shrink-0"></div>
+        ) : (
+          <>
+            {/* Mobile Microphone Icon */}
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-mic text-slate-400 h-4 w-4 shrink-0 md:hidden ml-1.5"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            
+            {/* Desktop Green Search Button */}
+            <button className="hidden md:flex bg-[#158f76] hover:bg-[#127a65] text-white h-10 w-10 items-center justify-center rounded-full ml-2 transition-colors shrink-0 shadow-sm shadow-[#158f76]/20">
+              <Search className="h-4 w-4" />
+            </button>
+          </>
         )}
 
         <AnimatePresence>
@@ -213,7 +224,7 @@ export default function GlobalSearchBar({ placeholder, defaultCategory, onLocati
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 10 }}
-              className="absolute top-full left-0 w-full mt-2 bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden z-50 max-h-[400px] overflow-y-auto"
+              className="absolute top-full left-0 right-0 md:left-auto md:right-0 w-full md:w-[600px] mt-2 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-100 dark:border-slate-800 overflow-hidden z-50 max-h-[65dvh] md:max-h-[400px] overflow-y-auto"
             >
               {Object.entries(searchResults).some(([_, arr]) => (arr as any[]).length > 0) ? (
                 <div className="p-2">
@@ -221,19 +232,19 @@ export default function GlobalSearchBar({ placeholder, defaultCategory, onLocati
                     if ((items as any[]).length === 0) return null;
                     return (
                       <div key={category} className="mb-4 last:mb-0">
-                        <h4 className="text-xs font-bold text-slate-400 uppercase px-3 mb-2">{category}</h4>
+                        <h4 className="text-[10px] font-bold text-slate-400 uppercase px-3 mb-2 tracking-wider">{category}</h4>
                         {(items as any[]).map(item => (
-                          <div key={item.id} className="flex items-start gap-3 p-3 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors group">
-                            <div className="bg-slate-100 p-2 rounded-lg group-hover:bg-white group-hover:shadow-sm transition-all flex items-center justify-center shrink-0 w-10 h-10">
-                              {item.type === 'Doctor' && <Stethoscope className="h-5 w-5 text-teal-600" />}
-                              {item.type === 'Hospital' && <PlusSquare className="h-5 w-5 text-blue-600" />}
-                              {item.type === 'Laboratory' && <TestTube className="h-5 w-5 text-purple-600" />}
-                              {item.type === 'Pharmacy' && <Pill className="h-5 w-5 text-pink-600" />}
-                              {item.type === 'Radiology' && <Activity className="h-5 w-5 text-indigo-600" />}
+                          <div key={item.id} className="flex items-start gap-3 p-3 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg cursor-pointer transition-colors group">
+                            <div className="bg-slate-100 dark:bg-slate-800 p-2 rounded-lg group-hover:bg-white dark:group-hover:bg-slate-700 group-hover:shadow-sm transition-all flex items-center justify-center shrink-0 w-10 h-10">
+                              {item.type === 'Doctor' && <Stethoscope className="h-5 w-5 text-teal-600 dark:text-teal-400" />}
+                              {item.type === 'Hospital' && <PlusSquare className="h-5 w-5 text-blue-600 dark:text-blue-400" />}
+                              {item.type === 'Laboratory' && <TestTube className="h-5 w-5 text-purple-600 dark:text-purple-400" />}
+                              {item.type === 'Pharmacy' && <Pill className="h-5 w-5 text-pink-600 dark:text-pink-400" />}
+                              {item.type === 'Radiology' && <Activity className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />}
                             </div>
-                            <div>
-                              <div className="text-sm font-semibold text-slate-800">{item.name}</div>
-                              <div className="text-xs text-slate-500 truncate max-w-[200px] md:max-w-sm">{item.desc} • {item.address}</div>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-[13px] md:text-sm font-semibold text-slate-800 dark:text-slate-300 truncate">{item.name}</div>
+                              <div className="text-[11px] md:text-xs text-slate-500 dark:text-slate-400 truncate">{item.desc} • {item.address}</div>
                             </div>
                           </div>
                         ))}

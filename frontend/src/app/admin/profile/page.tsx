@@ -249,7 +249,7 @@ export default function AdminProfilePage() {
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-12">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-3 sm:gap-4">
         <Button
           type="button"
           variant="outline"
@@ -266,8 +266,8 @@ export default function AdminProfilePage() {
 
       {/* Profile Photo Card */}
       <Card className="border border-slate-200/60 shadow-md rounded-3xl bg-white/80 backdrop-blur-md">
-        <CardContent className="p-6">
-          <div className="flex items-center gap-6">
+        <CardContent className="p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
             <div className="relative shrink-0">
               {profileImage ? (
                 <img src={profileImage} alt="Profile" className="h-24 w-24 rounded-full object-cover border-4 border-white shadow-xl ring-2 ring-primary/20" />
@@ -484,7 +484,7 @@ export default function AdminProfilePage() {
 
       {/* WhatsApp-style Image Cropper Dialog */}
       <Dialog open={showCropModal} onOpenChange={() => {}}>
-        <DialogContent showCloseButton={false} className="sm:max-w-[480px] p-0 gap-0 overflow-hidden rounded-3xl border border-slate-200">
+        <DialogContent showCloseButton={false} className="sm:max-w-[480px] p-0 gap-0 overflow-hidden max-h-[90dvh] overflow-y-auto rounded-3xl border border-slate-200">
           <div className="bg-gradient-to-r from-primary to-violet-600 px-6 py-4">
             <h3 className="text-white font-bold text-lg">Crop Profile Photo</h3>
             <p className="text-primary-foreground/80 text-sm mt-0.5">Drag to reposition • Scroll to zoom</p>
@@ -521,7 +521,7 @@ export default function AdminProfilePage() {
 
       {/* Save Result Dialog */}
       <Dialog open={saveResult.open} onOpenChange={() => {}}>
-        <DialogContent className="sm:max-w-[400px] rounded-3xl p-0 overflow-hidden border border-slate-200 shadow-2xl shadow-slate-300/30">
+        <DialogContent className="sm:max-w-[400px] rounded-3xl p-0 overflow-hidden max-h-[90dvh] overflow-y-auto border border-slate-200 shadow-2xl shadow-slate-300/30">
           <div className={`flex flex-col items-center justify-center gap-3 pt-10 pb-6 px-8 ${saveResult.success ? 'bg-gradient-to-b from-primary/10 to-white' : 'bg-gradient-to-b from-red-50 to-white'}`}>
             {saveResult.success ? (
               <div className="flex items-center justify-center w-20 h-20 rounded-full bg-primary/20 ring-8 ring-primary/5 shadow-md">

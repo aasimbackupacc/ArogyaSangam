@@ -124,25 +124,25 @@ export function SearchableSelect({
     <div
       ref={dropdownRef}
       style={dropdownStyle}
-      className="rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-300/30 animate-in fade-in slide-in-from-top-1 duration-150"
+      className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] p-2 shadow-xl shadow-slate-300/30 dark:shadow-none animate-in fade-in slide-in-from-top-1 duration-150"
     >
       {/* Search input */}
       <div className="relative flex items-center mb-2 px-1">
-        <Search className="absolute left-3 h-4 w-4 text-slate-400 pointer-events-none" />
+        <Search className="absolute left-3 h-4 w-4 text-slate-400 dark:text-slate-500 pointer-events-none" />
         <Input
           autoFocus
           type="text"
           placeholder={searchPlaceholder}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="pl-9 h-9 w-full rounded-xl border-slate-100 bg-slate-50 focus:bg-white focus:border-teal-500 focus:ring-teal-200 text-sm"
+          className="pl-9 h-9 w-full rounded-xl border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-500 focus:ring-emerald-200 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
         />
       </div>
 
       {/* Options list */}
       <div className="max-h-[220px] overflow-y-auto pr-1 space-y-0.5">
         {filteredOptions.length === 0 ? (
-          <div className="py-6 text-center text-sm text-slate-400 font-medium">
+          <div className="py-6 text-center text-sm text-slate-400 dark:text-slate-500 font-medium">
             {emptyMessage}
           </div>
         ) : (
@@ -160,15 +160,15 @@ export function SearchableSelect({
               className={cn(
                 "w-full flex items-center justify-between px-3 py-2 text-sm text-left rounded-xl transition-colors duration-75 cursor-pointer",
                 value === option
-                  ? "bg-teal-50 text-teal-900 font-semibold"
-                  : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                  ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-300 font-semibold"
+                  : "text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-white"
               )}
             >
               <span className="truncate">
                 {option === 'Other' ? 'Other (Type Custom City)' : option}
               </span>
               {value === option && (
-                <Check className="h-4 w-4 text-teal-600 shrink-0 ml-2" />
+                <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 ml-2" />
               )}
             </button>
           ))
@@ -189,15 +189,15 @@ export function SearchableSelect({
         disabled={disabled}
         onClick={handleToggle}
         className={cn(
-          "w-full justify-between rounded-xl border-slate-200 bg-white hover:bg-slate-50 text-left font-normal h-10 px-3 text-slate-700 transition-colors",
-          open && "border-teal-500 ring-2 ring-teal-200",
+          "w-full justify-between rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-left font-normal h-10 px-3 text-slate-700 dark:text-slate-200 transition-colors",
+          open && "border-emerald-500 ring-2 ring-emerald-200 dark:ring-emerald-900",
           disabled && "opacity-50 cursor-not-allowed"
         )}
       >
-        <span className={cn("truncate", !value && "text-slate-400")}>
+        <span className={cn("truncate", !value && "text-slate-400 dark:text-slate-500")}>
           {getDisplayValue()}
         </span>
-        <ChevronsUpDown className={cn("ml-2 h-4 w-4 shrink-0 transition-transform duration-200", open && "rotate-180 text-teal-600", !open && "opacity-50")} />
+        <ChevronsUpDown className={cn("ml-2 h-4 w-4 shrink-0 transition-transform duration-200", open && "rotate-180 text-emerald-600 dark:text-emerald-400", !open && "opacity-50")} />
       </Button>
 
       {/* Portal: render dropdown directly into body to escape all parent overflow clipping */}

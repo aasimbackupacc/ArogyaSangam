@@ -150,8 +150,8 @@
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground min-h-screen;
+  html, body {
+    @apply bg-background text-foreground min-h-dvh overflow-x-hidden max-w-full;
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading tracking-tight;

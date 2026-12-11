@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Home, Users, Calendar, LogOut, Bed, BedDouble, Activity, DollarSign } from 'lucide-react';
+import { Home, Users, Calendar, LogOut, Bed, BedDouble, Activity, DollarSign, X } from 'lucide-react';
 import { EditProfileDialog } from '@/components/EditProfileDialog';
 
 export function ReceptionSidebar({ onClose }: { onClose?: () => void }) {
@@ -24,12 +24,19 @@ export function ReceptionSidebar({ onClose }: { onClose?: () => void }) {
   ];
 
   return (
-    <div className="flex h-screen w-64 flex-col bg-white border-r border-slate-200 shadow-sm z-10">
-      <div className="flex h-16 items-center px-6 text-xl font-bold border-b border-slate-100 text-slate-900">
-        <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary to-violet-600">Doctor SaaS</span>
-        <span className="ml-2 text-sm font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">Desk</span>
+    <div className="flex h-full w-64 max-w-[85vw] flex-col bg-white border-r border-slate-200 shadow-sm z-10 overflow-y-auto">
+      <div className="flex h-16 items-center justify-between px-4 sm:px-6 text-xl font-bold border-b border-slate-100 text-slate-900 shrink-0">
+        <div className="flex items-center min-w-0">
+          <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary to-violet-600 truncate">Doctor SaaS</span>
+          <span className="ml-2 text-xs font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md shrink-0">Desk</span>
+        </div>
+        {onClose && (
+          <button onClick={onClose} aria-label="Close sidebar" className="md:hidden p-2 -mr-2 rounded-lg text-slate-500 hover:bg-slate-100 shrink-0">
+            <X className="w-5 h-5" />
+          </button>
+        )}
       </div>
-      <div className="flex-1 py-6">
+      <div className="flex-1 py-6 overflow-y-auto">
         <nav className="flex flex-col gap-2 px-4">
           {menu.map((item) => {
             const isActive = pathname === item.path;

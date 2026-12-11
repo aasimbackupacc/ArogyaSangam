@@ -1,10 +1,25 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Calendar as CalendarIcon, Clock, Stethoscope, Loader2, ArrowRight, Video, FileText } from 'lucide-react';
+import { 
+  Calendar as CalendarIcon, 
+  Clock, 
+  Stethoscope, 
+  Loader2, 
+  ArrowRight, 
+  FileText, 
+  Download,
+  Plus,
+  Calendar,
+  CheckCircle,
+  AlertCircle
+} from 'lucide-react';
+import { toast } from 'sonner';
 
 interface Appointment {
   id: string;
@@ -18,7 +33,8 @@ interface Appointment {
   };
   prescription: {
     id: string;
-    diagnosisNotes: string;
+    prescriptionNumber?: string;
+    diagnosisNotes?: string;
   } | null;
 }
 
@@ -47,12 +63,33 @@ export default function PatientAppointmentsPage() {
     }
   };
 
+  const downloadPrescription = (prescriptionId: string, prescriptionNum?: string) => {
+    const token = localStorage.getItem('token');
+    fetch(`/api/patient/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    .then(res => {
+      if (!res.ok) throw new Error();
+      return res.blob();
+    })
+    .then(blob => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `prescription-${prescriptionNum || prescriptionId}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast.success('Prescription PDF downloaded');
+    })
+    .catch(() => toast.error('Failed to download prescription'));
+  };
+
   const now = new Date();
 
   // Split appointments into upcoming and history
   const upcoming = appointments.filter(app => {
     if (app.status === 'CANCELLED' || app.status === 'COMPLETED') return false;
-    // Check if date is in the future
     const appDate = new Date(app.date);
     if (app.timeSlot) {
       const [hours, minutes] = app.timeSlot.split(':').map(Number);
@@ -75,12 +112,16 @@ export default function PatientAppointmentsPage() {
     return appDate < now;
   });
 
-  const getStatusColor = (status: string) => {
+  const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'SCHEDULED': return 'bg-blue-100 text-blue-700 hover:bg-blue-200';
-      case 'COMPLETED': return 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200';
-      case 'CANCELLED': return 'bg-red-100 text-red-700 hover:bg-red-200';
-      default: return 'bg-slate-100 text-slate-700 hover:bg-slate-200';
+      case 'SCHEDULED':
+        return 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-200 dark:border-blue-800';
+      case 'COMPLETED':
+        return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800';
+      case 'CANCELLED':
+        return 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-400 border border-red-200 dark:border-red-800';
+      default:
+        return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700';
     }
   };
 
@@ -88,52 +129,71 @@ export default function PatientAppointmentsPage() {
     const appDate = new Date(appointment.date);
     
     return (
-      <Card className="hover:shadow-md transition-all duration-300 border-slate-200/60 overflow-hidden group">
-        <div className="flex flex-col md:flex-row">
-          {/* Date Column */}
-          <div className={`md:w-32 flex flex-col items-center justify-center p-6 border-b md:border-b-0 md:border-r border-slate-100 ${isUpcoming ? 'bg-violet-50/50' : 'bg-slate-50/50'}`}>
-            <span className="text-sm font-semibold text-slate-500 uppercase tracking-wider">{appDate.toLocaleDateString('en-US', { month: 'short' })}</span>
-            <span className={`text-4xl font-bold my-1 ${isUpcoming ? 'text-violet-600' : 'text-slate-700'}`}>{appDate.getDate()}</span>
-            <span className="text-xs font-medium text-slate-500">{appDate.toLocaleDateString('en-US', { weekday: 'short' })}</span>
+      <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] shadow-sm rounded-2xl overflow-hidden hover:border-emerald-500/40 transition-all">
+        <div className="flex flex-col sm:flex-row">
+          {/* Date Badge Column */}
+          <div className={`sm:w-28 flex flex-col items-center justify-center p-4 border-b sm:border-b-0 sm:border-r border-slate-100 dark:border-slate-800 ${
+            isUpcoming ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : 'bg-slate-50/50 dark:bg-slate-900/40'
+          }`}>
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              {appDate.toLocaleDateString('en-US', { month: 'short' })}
+            </span>
+            <span className={`text-3xl font-extrabold my-0.5 ${
+              isUpcoming ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-white'
+            }`}>
+              {appDate.getDate()}
+            </span>
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              {appDate.toLocaleDateString('en-US', { weekday: 'short' })}
+            </span>
           </div>
 
           {/* Details Column */}
-          <div className="flex-1 p-6">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
-              <div>
-                <h3 className="text-xl font-bold text-slate-900 mb-1 flex items-center gap-2">
-                  <Stethoscope className="w-5 h-5 text-slate-400" />
-                  Dr. {appointment.doctor.name}
-                </h3>
-                <p className="text-slate-500 text-sm font-medium">{appointment.doctor.specialization}</p>
+          <div className="flex-1 p-4 sm:p-5 flex flex-col justify-between">
+            <div>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Stethoscope className="w-4 h-4 text-emerald-500 shrink-0" />
+                    Dr. {appointment.doctor?.name || 'Physician'}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                    {appointment.doctor?.specialization || 'Clinical Specialist'}
+                  </p>
+                </div>
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold self-start sm:self-auto ${getStatusBadge(appointment.status)}`}>
+                  {appointment.status}
+                </span>
               </div>
-              <Badge className={getStatusColor(appointment.status)} variant="secondary">
-                {appointment.status}
-              </Badge>
+
+              <div className="flex flex-wrap gap-2 text-xs mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
+                  <Clock className="w-3.5 h-3.5 text-emerald-500" />
+                  <span className="font-semibold">{appointment.timeSlot || 'Time not specified'}</span>
+                </div>
+                {appointment.reason && (
+                  <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 min-w-0 max-w-full">
+                    <FileText className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                    <span className="truncate">{appointment.reason}</span>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="flex flex-wrap gap-4 mt-6 pt-4 border-t border-slate-100">
-              <div className="flex items-center gap-2 text-sm text-slate-600 bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-sm">
-                <Clock className="w-4 h-4 text-violet-500" />
-                <span className="font-medium">{appointment.timeSlot ? appointment.timeSlot : 'Time not assigned'}</span>
+            {/* Prescription Download Button */}
+            {appointment.prescription && (
+              <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                <Button 
+                  size="sm"
+                  variant="outline"
+                  onClick={() => downloadPrescription(appointment.prescription!.id, appointment.prescription!.prescriptionNumber)}
+                  className="h-8 text-xs rounded-xl border-slate-200 dark:border-slate-800 text-emerald-600 dark:text-emerald-400 font-semibold hover:bg-emerald-50 dark:hover:bg-slate-800"
+                >
+                  <Download className="w-3.5 h-3.5 mr-1" /> Download Rx PDF
+                </Button>
               </div>
-              {appointment.reason && (
-                <div className="flex items-center gap-2 text-sm text-slate-600 bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-sm">
-                  <FileText className="w-4 h-4 text-emerald-500" />
-                  <span className="font-medium">{appointment.reason}</span>
-                </div>
-              )}
-            </div>
+            )}
           </div>
-          
-          {/* Action Column */}
-          {isUpcoming && (
-            <div className="bg-slate-50/50 p-6 flex items-center justify-center border-t md:border-t-0 md:border-l border-slate-100">
-              <button className="flex items-center justify-center w-12 h-12 rounded-full bg-white border border-slate-200 shadow-sm text-slate-400 hover:text-violet-600 hover:border-violet-200 hover:bg-violet-50 transition-all group-hover:scale-110">
-                <ArrowRight className="w-5 h-5" />
-              </button>
-            </div>
-          )}
         </div>
       </Card>
     );
@@ -141,44 +201,62 @@ export default function PatientAppointmentsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-[80vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-violet-600" />
+      <div className="flex h-64 items-center justify-center gap-3">
+        <Loader2 className="h-7 w-7 animate-spin text-emerald-500" />
+        <span className="text-slate-500 dark:text-slate-400 font-medium text-sm">Loading appointments…</span>
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex justify-between items-end">
+    <div className="max-w-5xl mx-auto space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#0b1121] p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight mb-2">My Appointments</h1>
-          <p className="text-slate-500">View and manage your upcoming consultations and appointment history.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+              <Calendar className="w-6 h-6 text-emerald-500 shrink-0" /> My Consultations
+            </h1>
+            <span className="text-xs bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 font-bold px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800 shrink-0">
+              {appointments.length} Total
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Track your scheduled visits and past consultation histories
+          </p>
         </div>
+
+        <Link href="/doctors">
+          <Button className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-10 px-4 rounded-xl shadow-sm shadow-emerald-600/20 flex items-center gap-1.5">
+            <Plus className="w-4 h-4" /> Book New Visit
+          </Button>
+        </Link>
       </div>
 
       <Tabs defaultValue="upcoming" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 max-w-[400px] mb-8 bg-slate-100/80 p-1 rounded-xl">
-          <TabsTrigger value="upcoming" className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-violet-700 data-[state=active]:shadow-sm transition-all">
+        <TabsList className="grid w-full grid-cols-2 max-w-[360px] bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1 rounded-xl mb-4">
+          <TabsTrigger value="upcoming" className="rounded-lg text-xs font-bold data-[state=active]:bg-white dark:data-[state=active]:bg-[#064e3b] dark:data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
             Upcoming ({upcoming.length})
           </TabsTrigger>
-          <TabsTrigger value="history" className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm transition-all">
-            History ({history.length})
+          <TabsTrigger value="history" className="rounded-lg text-xs font-bold data-[state=active]:bg-white dark:data-[state=active]:bg-[#064e3b] dark:data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
+            Past History ({history.length})
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="upcoming" className="space-y-4 outline-none">
+        <TabsContent value="upcoming" className="space-y-3 outline-none">
           {upcoming.length === 0 ? (
-            <Card className="border-dashed border-2 border-slate-200 bg-slate-50/50">
-              <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-                <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-slate-100 mb-4">
-                  <CalendarIcon className="h-8 w-8 text-violet-400" />
-                </div>
-                <h3 className="text-xl font-semibold text-slate-700 mb-2">No Upcoming Appointments</h3>
-                <p className="text-slate-500 max-w-sm mb-6">You don't have any appointments scheduled for the future.</p>
-              </CardContent>
+            <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] rounded-2xl p-5 sm:p-8 text-center">
+              <CalendarIcon className="w-10 h-10 mx-auto mb-2 text-slate-400 opacity-30" />
+              <h3 className="text-sm font-bold text-slate-800 dark:text-white">No Upcoming Consultations</h3>
+              <p className="text-xs text-slate-400 mt-1">You don't have any appointments scheduled for future dates.</p>
+              <Link href="/doctors">
+                <Button className="mt-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl h-9 px-4">
+                  <Plus className="w-3.5 h-3.5 mr-1" /> Book Specialist Visit
+                </Button>
+              </Link>
             </Card>
           ) : (
-            <div className="grid gap-4">
+            <div className="grid gap-3">
               {upcoming.map((app) => (
                 <AppointmentCard key={app.id} appointment={app} isUpcoming={true} />
               ))}
@@ -186,19 +264,15 @@ export default function PatientAppointmentsPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="history" className="space-y-4 outline-none">
+        <TabsContent value="history" className="space-y-3 outline-none">
           {history.length === 0 ? (
-            <Card className="border-dashed border-2 border-slate-200 bg-slate-50/50">
-              <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-                <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-slate-100 mb-4">
-                  <Clock className="h-8 w-8 text-slate-400" />
-                </div>
-                <h3 className="text-xl font-semibold text-slate-700 mb-2">No History</h3>
-                <p className="text-slate-500 max-w-sm">You haven't had any past appointments yet.</p>
-              </CardContent>
+            <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] rounded-2xl p-5 sm:p-8 text-center">
+              <Clock className="w-10 h-10 mx-auto mb-2 text-slate-400 opacity-30" />
+              <h3 className="text-sm font-bold text-slate-800 dark:text-white">No Consultation History</h3>
+              <p className="text-xs text-slate-400 mt-1">Completed and past appointments will be logged here.</p>
             </Card>
           ) : (
-            <div className="grid gap-4">
+            <div className="grid gap-3">
               {history.map((app) => (
                 <AppointmentCard key={app.id} appointment={app} isUpcoming={false} />
               ))}

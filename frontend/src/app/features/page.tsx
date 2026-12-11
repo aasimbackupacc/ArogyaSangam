@@ -10,8 +10,8 @@ import {
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Features | DuoCare HMS',
-  description: 'Explore the powerful features of DuoCare Hospital Management System.',
+  title: 'Features | Arogya Sangam HMS',
+  description: 'Explore the powerful features of Arogya Sangam Hospital Management System.',
 };
 
 export default function FeaturesPage() {
@@ -196,12 +196,12 @@ export default function FeaturesPage() {
     <div className="min-h-screen bg-background font-sans text-foreground overflow-x-hidden relative flex flex-col">
       <PublicNavbar />
       
-      <main className="flex-1 w-full relative z-10 py-12 lg:py-16">
-        <div className="max-w-[1400px] mx-auto px-6 lg:px-10">
+      <main className="flex-1 w-full relative z-10 py-8 sm:py-12 lg:py-16">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10">
           
-          <div className="text-center mb-12 lg:mb-16">
-            <div className="inline-flex items-center gap-4 before:content-[''] before:h-px before:w-12 before:bg-violet-300 after:content-[''] after:h-px after:w-12 after:bg-violet-300">
-              <h1 className="text-2xl lg:text-3xl font-extrabold text-blue-900 tracking-wide uppercase">
+          <div className="text-center mb-10 sm:mb-12 lg:mb-16">
+            <div className="inline-flex items-center gap-3 sm:gap-4 before:hidden sm:before:block before:content-[''] before:h-px before:w-12 before:bg-violet-300 after:hidden sm:after:block after:content-[''] after:h-px after:w-12 after:bg-violet-300">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-blue-900 tracking-wide uppercase">
                 Powerful Features
               </h1>
             </div>
@@ -228,10 +228,10 @@ export default function FeaturesPage() {
             ))}
           </div>
 
-          <div className="text-center mb-10 lg:mb-14">
-            <div className="inline-flex items-center gap-4 before:content-[''] before:h-px before:w-12 before:bg-teal-300 after:content-[''] after:h-px after:w-12 after:bg-teal-300">
-              <h2 className="text-xl lg:text-2xl font-extrabold text-teal-600 tracking-wide uppercase">
-                Why Choose DuoCare?
+          <div className="text-center mb-8 sm:mb-10 lg:mb-14">
+            <div className="inline-flex items-center gap-3 sm:gap-4 before:hidden sm:before:block before:content-[''] before:h-px before:w-12 before:bg-teal-300 after:hidden sm:after:block after:content-[''] after:h-px after:w-12 after:bg-teal-300">
+              <h2 className="text-lg sm:text-xl lg:text-2xl font-extrabold text-teal-600 tracking-wide uppercase">
+                Why Choose Arogya Sangam?
               </h2>
             </div>
           </div>

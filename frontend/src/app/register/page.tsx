@@ -4,13 +4,15 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Clock, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export default function RegisterPage() {
   const router = useRouter();
   const [mainCategory, setMainCategory] = useState<'ADMIN' | 'PATIENT'>('ADMIN');
   const [role, setRole] = useState('HOSPITAL');
   const [loading, setLoading] = useState(false);
+  const [submittedSuccess, setSubmittedSuccess] = useState(false);
   const [hospitals, setHospitals] = useState<{id: string, name: string}[]>([]);
 
   // Form states
@@ -110,8 +112,8 @@ export default function RegisterPage() {
       }
 
       if (response.ok) {
-        toast.success(data.message || 'Registered successfully! You can now log in.');
-        router.push('/login');
+        toast.success(data.message || 'Registration submitted! Awaiting Super Admin approval.');
+        setSubmittedSuccess(true);
       } else {
         toast.error(data.message || 'Registration failed');
       }
@@ -123,9 +125,69 @@ export default function RegisterPage() {
     }
   };
 
+  if (submittedSuccess) {
+    return (
+      <div 
+        className="flex items-center justify-center min-h-screen p-4 py-12 relative bg-cover bg-center bg-no-repeat"
+        style={{
+          backgroundImage: 'url("/signup_background.png")',
+        }}
+      >
+        <div className="absolute inset-0 bg-black/30 backdrop-blur-sm pointer-events-none"></div>
+
+        <div className="w-full max-w-md bg-white/95 backdrop-blur-md shadow-2xl rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-10 text-center relative z-10 border border-emerald-100">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-emerald-100/90 text-emerald-600 flex items-center justify-center mx-auto mb-5 sm:mb-6 shadow-xl shadow-emerald-600/20">
+            <Clock className="w-8 h-8 sm:w-10 sm:h-10 animate-pulse" />
+          </div>
+          
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-100/90 border border-amber-200 text-amber-800 text-[11px] sm:text-xs font-bold uppercase tracking-wider mb-4">
+            <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+            Waiting for Super Admin Approval
+          </div>
+
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-2 tracking-tight">
+            Registration Submitted!
+          </h2>
+          
+          <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-6 font-medium">
+            Your application for <span className="font-bold text-slate-900">{role}</span> has been sent to our Super Admin for verification. Once approved, you will be able to log in.
+          </p>
+
+          <div className="bg-slate-50/80 rounded-2xl p-4 text-left border border-slate-200/80 mb-6 space-y-2.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-slate-600">
+              <span>Status:</span>
+              <span className="font-bold text-amber-600 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-amber-500"></span> Under Review
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-slate-600">
+              <span>Category / Role:</span>
+              <span className="font-bold text-slate-900">{role}</span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-slate-600">
+              <span>Approval Authority:</span>
+              <span className="font-bold text-emerald-700">Arogya Sangam Super Admin</span>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-slate-400 mb-6 font-medium">
+            You will not be able to log in until your account is approved. Please allow up to a few minutes for verification.
+          </p>
+
+          <Button
+            onClick={() => router.push('/login')}
+            className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/30 transition-all"
+          >
+            Go to Login
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div 
-      className="flex items-center justify-center min-h-screen p-4 py-12 relative bg-cover bg-center bg-no-repeat"
+      className="flex items-center justify-center min-h-dvh p-3 sm:p-4 py-8 sm:py-12 relative bg-cover bg-center bg-no-repeat"
       style={{
         backgroundImage: 'url("/signup_background.png")',
       }}
@@ -133,20 +195,20 @@ export default function RegisterPage() {
       {/* Background Overlay for better readability */}
       <div className="absolute inset-0 bg-black/10 backdrop-blur-sm pointer-events-none"></div>
 
-      <div className="w-full max-w-3xl bg-white/95 backdrop-blur-md shadow-2xl rounded-[2rem] overflow-hidden relative z-10">
-        <div className="bg-slate-900/5 p-8 text-center border-b border-white/50 relative overflow-hidden">
+      <div className="w-full max-w-3xl bg-white/95 backdrop-blur-md shadow-2xl rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden relative z-10">
+        <div className="bg-slate-900/5 p-5 sm:p-8 text-center border-b border-white/50 relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-violet-500"></div>
           
-          <Link href="/" className="absolute top-6 left-6 text-slate-500 hover:text-slate-800 transition-colors flex items-center gap-1.5 text-sm font-semibold bg-white/50 hover:bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm z-20">
+          <Link href="/" className="inline-flex sm:absolute sm:top-6 sm:left-6 text-slate-500 hover:text-slate-800 transition-colors items-center gap-1.5 text-sm font-semibold bg-white/70 hover:bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm z-20 mb-3 sm:mb-0">
             <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">Home</span>
+            <span>Home</span>
           </Link>
 
-          <h1 className="text-3xl font-bold text-slate-900 mb-2 mt-1 sm:mt-0">Create an Account</h1>
-          <p className="text-slate-500 font-medium">Join our next-generation healthcare platform.</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-1.5 sm:mb-2">Create an Account</h1>
+          <p className="text-slate-500 font-medium text-sm sm:text-base">Join our next-generation healthcare platform.</p>
         </div>
 
-        <div className="p-8 pb-0 space-y-4">
+        <div className="p-4 sm:p-8 pb-0 space-y-4">
           <div className="flex space-x-1 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
             <button
               onClick={() => {
@@ -169,28 +231,28 @@ export default function RegisterPage() {
           </div>
 
           {mainCategory === 'ADMIN' && (
-            <div className="flex space-x-1 bg-slate-100 p-1.5 rounded-xl border border-slate-200 overflow-x-auto custom-scrollbar">
+            <div className="grid grid-cols-2 sm:flex gap-1.5 sm:space-x-1 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
               <button
                 onClick={() => setRole('HOSPITAL')}
-                className={`flex-1 min-w-fit px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all ${role === 'HOSPITAL' ? 'bg-white shadow-md text-primary translate-y-0 scale-100' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 scale-95'}`}
+                className={`sm:flex-1 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all ${role === 'HOSPITAL' ? 'bg-white shadow-md text-primary' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
               >
                 Hospital Admin
               </button>
               <button
                 onClick={() => setRole('PHARMACY')}
-                className={`flex-1 min-w-fit px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all ${role === 'PHARMACY' ? 'bg-white shadow-md text-primary translate-y-0 scale-100' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 scale-95'}`}
+                className={`sm:flex-1 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all ${role === 'PHARMACY' ? 'bg-white shadow-md text-primary' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
               >
                 Pharmacy
               </button>
               <button
                 onClick={() => setRole('LABORATORY')}
-                className={`flex-1 min-w-fit px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all ${role === 'LABORATORY' ? 'bg-white shadow-md text-primary translate-y-0 scale-100' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 scale-95'}`}
+                className={`sm:flex-1 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all ${role === 'LABORATORY' ? 'bg-white shadow-md text-primary' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
               >
                 Laboratory
               </button>
               <button
                 onClick={() => setRole('RADIOLOGY')}
-                className={`flex-1 min-w-fit px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all ${role === 'RADIOLOGY' ? 'bg-white shadow-md text-primary translate-y-0 scale-100' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 scale-95'}`}
+                className={`sm:flex-1 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all ${role === 'RADIOLOGY' ? 'bg-white shadow-md text-primary' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
               >
                 Radiology
               </button>
@@ -198,7 +260,7 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <form onSubmit={handleSubmit} className="p-8 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <form onSubmit={handleSubmit} className="p-5 sm:p-8 space-y-6 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
           
           {role === 'HOSPITAL' && (
             <div className="space-y-6">

@@ -17,8 +17,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
     });
-    if (!user || !user.isActive) {
-      throw new UnauthorizedException();
+    if (!user || !user.isActive || user.approvalStatus !== 'APPROVED') {
+      throw new UnauthorizedException('User account is inactive or pending Super Admin approval.');
     }
     return user;
   }

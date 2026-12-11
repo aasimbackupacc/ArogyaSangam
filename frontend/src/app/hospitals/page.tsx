@@ -82,7 +82,7 @@ export default function HospitalsPage() {
                 {inLocation.map((h: any) => <EntityCard key={h.id} item={h} href={`/hospitals/${h.id}`} />)}
               </div>
             ) : (
-              <div className="bg-white/80 backdrop-blur-md p-10 rounded-2xl shadow-sm border border-slate-200 text-center mb-8 max-w-3xl mx-auto flex flex-col items-center">
+              <div className="bg-white/80 backdrop-blur-md p-6 sm:p-10 rounded-2xl shadow-sm border border-slate-200 text-center mb-8 max-w-3xl mx-auto flex flex-col items-center">
                 <div className="bg-violet-50 w-16 h-16 rounded-full flex items-center justify-center mb-4">
                   <Building2 className="h-8 w-8 text-violet-400" />
                 </div>
@@ -97,9 +97,9 @@ export default function HospitalsPage() {
             )}
 
             {otherLocations.length > 0 && (
-              <div className="mt-12 pt-10 border-t border-slate-200/60 relative">
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#F8FAFC] px-6">
-                  <h2 className="text-2xl font-bold text-slate-400 whitespace-nowrap">Other Hospitals in our Network</h2>
+              <div className="mt-10 sm:mt-12 pt-8 sm:pt-10 border-t border-slate-200/60 relative">
+                <div className="sm:absolute sm:top-0 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 bg-[#F8FAFC] sm:px-6 mb-4 sm:mb-0 text-center">
+                  <h2 className="text-lg sm:text-2xl font-bold text-slate-400 sm:whitespace-nowrap">Other Hospitals in our Network</h2>
                 </div>
                 <div className="flex flex-col gap-5 opacity-90">
                   {otherLocations.map((h: any) => <EntityCard key={h.id} item={h} href={`/hospitals/${h.id}`} />)}

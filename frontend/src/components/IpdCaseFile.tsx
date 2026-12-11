@@ -355,7 +355,7 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
     }
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/doctor/ipd/admissions/${admissionId}/discharge`, {
+      const res = await fetch(`/api/room/ipd/admissions/${admissionId}/recommend-discharge`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -364,10 +364,11 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
         body: JSON.stringify(dischargeData),
       });
       if (res.ok) {
-        toast.success('Discharge recommended successfully!');
+        toast.success('Discharge summary sent to Billing Desk!');
         fetchAdmissionDetails();
       } else {
-        toast.error('Failed to recommend discharge');
+        const err = await res.json().catch(() => null);
+        toast.error(err?.message || 'Failed to recommend discharge');
       }
     } catch (e) {
       toast.error('Network error recommending discharge');
@@ -471,18 +472,18 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
 
       {/* Tabs Layout */}
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="bg-slate-100 p-1 rounded-2xl border border-slate-200/80 shadow-inner flex flex-wrap gap-1 max-w-fit">
-          <TabsTrigger value="overview" className="rounded-xl px-5 py-2.5 text-xs font-bold transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm">
-            <Home className="w-4 h-4 mr-2" /> Overview & Discharge
+        <TabsList className="bg-slate-100 p-1 rounded-2xl border border-slate-200/80 shadow-inner flex flex-wrap h-auto gap-1 max-w-full">
+          <TabsTrigger value="overview" className="rounded-xl px-3 sm:px-5 py-2 sm:py-2.5 text-xs font-bold transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm">
+            <Home className="w-4 h-4 mr-1.5 sm:mr-2 shrink-0" /> Overview & Discharge
           </TabsTrigger>
-          <TabsTrigger value="rounds" className="rounded-xl px-5 py-2.5 text-xs font-bold transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm">
-            <Clipboard className="w-4 h-4 mr-2" /> Ward Rounds Logs
+          <TabsTrigger value="rounds" className="rounded-xl px-3 sm:px-5 py-2 sm:py-2.5 text-xs font-bold transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm">
+            <Clipboard className="w-4 h-4 mr-1.5 sm:mr-2 shrink-0" /> Ward Rounds Logs
           </TabsTrigger>
-          <TabsTrigger value="vitals" className="rounded-xl px-5 py-2.5 text-xs font-bold transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm">
-            <HeartPulse className="w-4 h-4 mr-2" /> Vitals History
+          <TabsTrigger value="vitals" className="rounded-xl px-3 sm:px-5 py-2 sm:py-2.5 text-xs font-bold transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm">
+            <HeartPulse className="w-4 h-4 mr-1.5 sm:mr-2 shrink-0" /> Vitals History
           </TabsTrigger>
-          <TabsTrigger value="prescriptions" className="rounded-xl px-5 py-2.5 text-xs font-bold transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm">
-            <Pill className="w-4 h-4 mr-2" /> Orders & Daily Prescriptions
+          <TabsTrigger value="prescriptions" className="rounded-xl px-3 sm:px-5 py-2 sm:py-2.5 text-xs font-bold transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm">
+            <Pill className="w-4 h-4 mr-1.5 sm:mr-2 shrink-0" /> Orders & Prescriptions
           </TabsTrigger>
         </TabsList>
 
@@ -562,22 +563,67 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
 
             {/* Discharge Summary Form / Display */}
             <div>
-              {admission.status === 'DISCHARGE_RECOMMENDED' ? (
+              {admission.status === 'DISCHARGED' ? (
+                <Card className="border-emerald-200 bg-emerald-50/50 shadow-md">
+                  <CardHeader className="bg-emerald-100/60 border-b border-emerald-200/60">
+                    <CardTitle className="text-emerald-800 text-lg font-bold flex items-center gap-2">
+                      <CheckCircle className="w-5 h-5 text-emerald-600" /> Patient Discharged
+                    </CardTitle>
+                    <CardDescription className="text-emerald-700">
+                      Discharged on {admission.dischargedAt ? format(new Date(admission.dischargedAt), 'dd MMM yyyy, hh:mm a') : 'Completed'} • Bed {admission.bed.bedNumber} is now Available.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-4 space-y-4 text-slate-700 text-sm">
+                    {admission.dischargeDiagnosis && (
+                      <div>
+                        <span className="font-bold text-slate-800 text-xs block uppercase">Discharge Diagnosis</span>
+                        <div className="mt-1 font-semibold">{admission.dischargeDiagnosis}</div>
+                      </div>
+                    )}
+                    {admission.treatmentSummary && (
+                      <div>
+                        <span className="font-bold text-slate-800 text-xs block uppercase">Treatment Summary</span>
+                        <div className="mt-1 font-semibold">{admission.treatmentSummary}</div>
+                      </div>
+                    )}
+                    {admission.homeMedicines && (
+                      <div>
+                        <span className="font-bold text-slate-800 text-xs block uppercase">Home Medications</span>
+                        <div className="mt-1 font-semibold bg-white border border-emerald-200 p-3 rounded-lg">{admission.homeMedicines}</div>
+                      </div>
+                    )}
+                    {admission.followUpAdvice && (
+                      <div>
+                        <span className="font-bold text-slate-800 text-xs block uppercase">Follow-up & Warning Signs</span>
+                        <div className="mt-1 font-semibold">{admission.followUpAdvice}</div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ) : admission.status === 'DISCHARGE_RECOMMENDED' ? (
                 <Card className="border-amber-200 bg-amber-50/50 shadow-md">
                   <CardHeader className="bg-amber-100/50 border-b border-amber-200/50">
                     <CardTitle className="text-amber-800 text-lg font-bold flex items-center gap-2">
                       <CheckCircle className="w-5 h-5 text-amber-600" /> Discharge Recommended
                     </CardTitle>
-                    <CardDescription className="text-amber-700">Discharge summary has been successfully submitted to the billing desk.</CardDescription>
+                    <CardDescription className="text-amber-700">Discharge summary has been successfully submitted to the billing desk. Completing the bill will discharge the patient and free the bed.</CardDescription>
                   </CardHeader>
                   <CardContent className="p-4 space-y-4 text-slate-700 text-sm">
+                    <Button
+                      type="button"
+                      onClick={() => router.push(`${role === 'DOCTOR' ? '/doctor/billing' : '/admin/billing'}?allocationId=${admission.id}`)}
+                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-xl shadow-md transition-all"
+                    >
+                      Open Billing Desk to Make Final Bill →
+                    </Button>
                     {role !== 'DOCTOR' && (
                       <Button 
                         type="button" 
+                        variant="outline"
                         onClick={handleFinalizeDischarge}
-                        className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-3 rounded-xl shadow-md transition-all mb-2"
+                        className="w-full border-amber-300 text-amber-800 hover:bg-amber-100 font-bold text-xs py-3 rounded-xl transition-all mb-2"
                       >
-                        Finalize Discharge & Free Bed
+                        Finalize Discharge Without Bill & Free Bed
                       </Button>
                     )}
                     <div>
@@ -607,64 +653,56 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
                   <CardHeader>
                     <CardTitle className="text-lg font-bold text-slate-800">Discharge Summary</CardTitle>
                     <CardDescription>
-                      {role === 'DOCTOR' 
-                        ? 'Fill out the summary to recommend patient discharge.' 
-                        : 'Discharge summary details will appear here once recommended by the doctor.'}
+                      Fill out the summary to discharge the patient and send the bill summary to the billing desk.
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    {role === 'DOCTOR' ? (
-                      <form onSubmit={handleRecommendDischarge} className="space-y-4">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Diagnosis at Discharge</Label>
-                          <Input 
-                            placeholder="e.g. Acute Appendicitis - Recovered" 
-                            required
-                            value={dischargeData.dischargeDiagnosis}
-                            onChange={e => setDischargeData({ ...dischargeData, dischargeDiagnosis: e.target.value })}
-                            className="rounded-xl border-slate-200"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Summary of Treatment</Label>
-                          <textarea 
-                            placeholder="Summary of surgeries, drugs administered, or hospital course..."
-                            rows={3}
-                            required
-                            value={dischargeData.treatmentSummary}
-                            onChange={e => setDischargeData({ ...dischargeData, treatmentSummary: e.target.value })}
-                            className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-slate-700 font-medium text-sm"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Home Medications</Label>
-                          <textarea 
-                            placeholder="List of prescriptions to take at home, strength, duration..."
-                            rows={2}
-                            value={dischargeData.homeMedicines}
-                            onChange={e => setDischargeData({ ...dischargeData, homeMedicines: e.target.value })}
-                            className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-slate-700 font-medium text-sm"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Follow-up & Warnings</Label>
-                          <textarea 
-                            placeholder="Follow-up date, activities to avoid, warning symptoms..."
-                            rows={2}
-                            value={dischargeData.followUpAdvice}
-                            onChange={e => setDischargeData({ ...dischargeData, followUpAdvice: e.target.value })}
-                            className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-slate-700 font-medium text-sm"
-                          />
-                        </div>
-                        <Button type="submit" className="w-full bg-slate-900 hover:bg-slate-800 text-xs font-bold py-3 rounded-xl shadow-sm">
-                          Submit Discharge Recommendation
-                        </Button>
-                      </form>
-                    ) : (
-                      <div className="text-center py-8 text-slate-400 text-sm font-semibold">
-                        Waiting for Doctor's Discharge Summary Recommendation.
+                    <form onSubmit={handleRecommendDischarge} className="space-y-4">
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Diagnosis at Discharge</Label>
+                        <Input 
+                          placeholder="e.g. Acute Appendicitis - Recovered" 
+                          required
+                          value={dischargeData.dischargeDiagnosis}
+                          onChange={e => setDischargeData({ ...dischargeData, dischargeDiagnosis: e.target.value })}
+                          className="rounded-xl border-slate-200"
+                        />
                       </div>
-                    )}
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Summary of Treatment</Label>
+                        <textarea 
+                          placeholder="Summary of surgeries, drugs administered, or hospital course..."
+                          rows={3}
+                          required
+                          value={dischargeData.treatmentSummary}
+                          onChange={e => setDischargeData({ ...dischargeData, treatmentSummary: e.target.value })}
+                          className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-slate-700 font-medium text-sm"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Home Medications</Label>
+                        <textarea 
+                          placeholder="List of prescriptions to take at home, strength, duration..."
+                          rows={2}
+                          value={dischargeData.homeMedicines}
+                          onChange={e => setDischargeData({ ...dischargeData, homeMedicines: e.target.value })}
+                          className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-slate-700 font-medium text-sm"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Follow-up & Warnings</Label>
+                        <textarea 
+                          placeholder="Follow-up date, activities to avoid, warning symptoms..."
+                          rows={2}
+                          value={dischargeData.followUpAdvice}
+                          onChange={e => setDischargeData({ ...dischargeData, followUpAdvice: e.target.value })}
+                          className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-slate-700 font-medium text-sm"
+                        />
+                      </div>
+                      <Button type="submit" className="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-3 rounded-xl shadow-sm">
+                        Submit Discharge & Send to Billing Desk
+                      </Button>
+                    </form>
                   </CardContent>
                 </Card>
               )}
@@ -681,16 +719,16 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
                 <CardHeader>
                   <CardTitle className="text-lg font-bold text-slate-800">Progress Notes Timeline</CardTitle>
                 </CardHeader>
-                <CardContent className="p-6">
+                <CardContent className="p-4 sm:p-6">
                   {admission.ipdProgressNotes && admission.ipdProgressNotes.length > 0 ? (
-                    <div className="relative border-l border-slate-200/80 ml-4 space-y-8 pb-4">
+                    <div className="relative border-l border-slate-200/80 ml-2 sm:ml-4 space-y-6 sm:space-y-8 pb-4">
                       {admission.ipdProgressNotes.map((note: any) => (
-                        <div key={note.id} className="relative pl-8">
+                        <div key={note.id} className="relative pl-5 sm:pl-8">
                           {/* Dot */}
                           <div className="absolute -left-[9px] top-1.5 w-4.5 h-4.5 rounded-full border-4 border-white bg-indigo-600 shadow-md"></div>
                           
-                          <div className="bg-slate-50 border border-slate-100 p-4.5 rounded-2xl">
-                            <div className="flex items-center justify-between gap-4 mb-2">
+                          <div className="bg-slate-50 border border-slate-100 p-3.5 sm:p-4.5 rounded-2xl">
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                               <span className="text-xs font-bold text-indigo-700">Dr. {note.doctor.name}</span>
                               <span className="text-[10px] text-slate-400 font-bold uppercase">{format(new Date(note.createdAt), 'dd MMM yyyy, hh:mm a')}</span>
                             </div>
@@ -891,21 +929,21 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
                 <CardHeader>
                   <CardTitle className="text-lg font-bold text-slate-800">Historical Orders & Drugs</CardTitle>
                 </CardHeader>
-                <CardContent className="p-6 space-y-6">
+                <CardContent className="p-4 sm:p-6 space-y-6">
                   {admission.prescriptions && admission.prescriptions.length > 0 ? (
                     <div className="space-y-6">
                       {admission.prescriptions.map((p: any) => (
-                        <div key={p.id} className="border border-slate-100 rounded-2xl bg-slate-50 p-4.5">
-                          <div className="flex items-center justify-between border-b border-slate-200/60 pb-3 mb-3">
-                            <div>
-                              <div className="text-xs font-bold text-indigo-700">{p.prescriptionNumber}</div>
+                        <div key={p.id} className="border border-slate-100 rounded-2xl bg-slate-50 p-3.5 sm:p-4.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 pb-3 mb-3">
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-indigo-700 truncate">{p.prescriptionNumber}</div>
                               <div className="text-[10px] text-slate-400 font-bold mt-0.5">{format(new Date(p.createdAt), 'dd MMM yyyy, hh:mm a')}</div>
                             </div>
                             <Button 
                               onClick={() => downloadPrescription(p.id)}
                               variant="outline" 
                               size="sm"
-                              className="text-xs font-bold rounded-xl"
+                              className="text-xs font-bold rounded-xl shrink-0"
                             >
                               Download PDF
                             </Button>
@@ -916,7 +954,7 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
                               <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-2">Prescribed Medicines</div>
                               <div className="flex flex-col gap-1.5">
                                 {p.medicines.map((m: any) => (
-                                  <div key={m.id} className="bg-white border border-slate-100 p-2 rounded-xl text-xs font-semibold text-slate-700 flex justify-between">
+                                  <div key={m.id} className="bg-white border border-slate-100 p-2 rounded-xl text-xs font-semibold text-slate-700 flex flex-wrap items-center justify-between gap-2">
                                     <span>{m.medicineName} {m.strength && `(${m.strength})`}</span>
                                     <span className="text-indigo-600 font-bold">{m.dosage} • {m.duration}</span>
                                   </div>
@@ -996,10 +1034,10 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
                 </Card>
 
                 {/* 1. Medicines Card */}
-                <Card className="glass-card shadow-md border-slate-100 transition-all">
-                  <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex flex-row items-center justify-between">
+                <Card className="glass-card shadow-md border-slate-100 transition-all !overflow-visible">
+                  <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-4 sm:px-6 py-4 flex flex-wrap flex-row items-center justify-between gap-2">
                     <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
-                      <Pill className="w-5 h-5 text-purple-500" /> Medicines
+                      <Pill className="w-5 h-5 text-purple-500 shrink-0" /> Medicines
                     </CardTitle>
                     <div className="relative">
                       <Button 
@@ -1011,7 +1049,7 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
                         Select Pharmacies
                       </Button>
                       {showPharmacyShare && (
-                        <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-lg z-50 p-4 animate-in fade-in duration-100">
+                        <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-3rem)] bg-white border border-slate-200 rounded-xl shadow-lg z-50 p-4 animate-in fade-in duration-100">
                           <h4 className="font-bold text-sm text-slate-800 mb-3">Select Pharmacies</h4>
                           {pharmacies.length === 0 ? (
                             <p className="text-xs text-slate-500 italic">No shortlisted pharmacies.</p>
@@ -1087,10 +1125,10 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
                       </div>
                       <div className="space-y-1.5 relative z-10">
                         <Label className="text-indigo-900 font-semibold text-xs">Dose Pattern <span className="text-red-500">*</span></Label>
-                        <div className="grid grid-cols-3 gap-2 h-10">
+                        <div className="grid grid-cols-3 gap-1.5 sm:gap-2 h-10">
                           <button
                             type="button"
-                            className={`rounded-xl text-[10px] font-bold transition-all shadow-sm flex items-center justify-center border ${(currentMed.dosage || '0-0-0').split('-')[0] === '1' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-indigo-200 hover:bg-indigo-50'}`}
+                            className={`rounded-xl px-1 text-[10px] font-bold transition-all shadow-sm flex items-center justify-center border ${(currentMed.dosage || '0-0-0').split('-')[0] === '1' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-indigo-200 hover:bg-indigo-50'}`}
                             onClick={() => {
                               const parts = (currentMed.dosage || '0-0-0').split('-');
                               while(parts.length < 3) parts.push('0');
@@ -1191,9 +1229,11 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
                                   </span>
                                 </TableCell>
                                 <TableCell className="text-slate-600 text-xs p-3">{med.duration}</TableCell>
-                                <TableCell className="text-right p-3 flex items-center justify-end gap-1">
-                                  <Button variant="ghost" size="sm" onClick={() => editMedicine(i)} className="text-indigo-500 hover:text-indigo-700 hover:bg-indigo-50 text-xs font-bold">Edit</Button>
-                                  <Button variant="ghost" size="sm" onClick={() => removeMedicine(i)} className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 text-xs font-bold">Remove</Button>
+                                <TableCell className="text-right p-3">
+                                  <div className="flex items-center justify-end gap-1">
+                                    <Button variant="ghost" size="sm" onClick={() => editMedicine(i)} className="text-indigo-500 hover:text-indigo-700 hover:bg-indigo-50 text-xs font-bold">Edit</Button>
+                                    <Button variant="ghost" size="sm" onClick={() => removeMedicine(i)} className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 text-xs font-bold">Remove</Button>
+                                  </div>
                                 </TableCell>
                               </TableRow>
                             ))}
@@ -1205,10 +1245,10 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
                 </Card>
 
                 {/* 2. Lab Tests & Investigations Card */}
-                <Card className="glass-card shadow-md border-slate-100 transition-all">
-                  <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex flex-row items-center justify-between">
+                <Card className="glass-card shadow-md border-slate-100 transition-all !overflow-visible">
+                  <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-4 sm:px-6 py-4 flex flex-wrap flex-row items-center justify-between gap-2">
                     <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
-                      <FlaskConical className="w-5 h-5 text-teal-500" /> Lab Tests & Investigations
+                      <FlaskConical className="w-5 h-5 text-teal-500 shrink-0" /> Lab Tests & Investigations
                     </CardTitle>
                     <div className="relative">
                       <Button 
@@ -1220,7 +1260,7 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
                         Select Laboratories
                       </Button>
                       {showLabShare && (
-                        <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-lg z-50 p-4 animate-in fade-in duration-100">
+                        <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-3rem)] bg-white border border-slate-200 rounded-xl shadow-lg z-50 p-4 animate-in fade-in duration-100">
                           <h4 className="font-bold text-sm text-slate-800 mb-3">Select Laboratories</h4>
                           {laboratories.length === 0 ? (
                             <p className="text-xs text-slate-500 italic">No shortlisted labs.</p>
@@ -1338,10 +1378,10 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
                 </Card>
 
                 {/* 3. Radiology Scans Card */}
-                <Card className="glass-card shadow-md border-slate-100 transition-all">
-                  <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex flex-row items-center justify-between">
+                <Card className="glass-card shadow-md border-slate-100 transition-all !overflow-visible">
+                  <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-4 sm:px-6 py-4 flex flex-wrap flex-row items-center justify-between gap-2">
                     <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
-                      <Activity className="w-5 h-5 text-blue-500" /> Radiology Scans
+                      <Activity className="w-5 h-5 text-blue-500 shrink-0" /> Radiology Scans
                     </CardTitle>
                     <div className="relative">
                       <Button 
@@ -1353,7 +1393,7 @@ export function IpdCaseFile({ basePath }: CaseFileProps) {
                         Select Radiologies
                       </Button>
                       {showRadiologyShare && (
-                        <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-lg z-50 p-4 animate-in fade-in duration-100">
+                        <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-3rem)] bg-white border border-slate-200 rounded-xl shadow-lg z-50 p-4 animate-in fade-in duration-100">
                           <h4 className="font-bold text-sm text-slate-800 mb-3">Select Radiologies</h4>
                           {radiologies.length === 0 ? (
                             <p className="text-xs text-slate-500 italic">No shortlisted radiologies.</p>

@@ -31,8 +31,20 @@ export class AuthService {
       throw new UnauthorizedException('Phone number not registered. Please sign up first.');
     }
 
+    if (user.approvalStatus === 'PENDING') {
+      throw new UnauthorizedException('Your registration is pending approval by Super Admin. Please wait for approval before logging in.');
+    }
+
+    if (user.approvalStatus === 'REJECTED') {
+      throw new UnauthorizedException(
+        user.rejectionReason 
+          ? `Your registration was rejected by Super Admin: ${user.rejectionReason}` 
+          : 'Your registration was rejected by Super Admin. Please contact support.'
+      );
+    }
+
     if (!user.isActive) {
-      throw new UnauthorizedException('Account disabled');
+      throw new UnauthorizedException('Account disabled. Please contact Super Admin.');
     }
 
     const payload = { sub: user.id, phone: user.phone, role: user.role, tenantId: user.tenantId };
@@ -72,19 +84,20 @@ export class AuthService {
         }
       });
 
-      // 3. Create Admin User
+      // 3. Create Admin User (Pending Super Admin Approval)
       const user = await prisma.user.create({
         data: {
           tenantId: tenant.id,
           phone: data.hospitalPhone,
-          name: 'Hospital Admin',
+          name: data.hospitalName + ' Admin',
           role: Role.ADMIN,
-          isActive: true,
+          isActive: false,
+          approvalStatus: 'PENDING',
         }
       });
 
       return {
-        message: 'Hospital registered successfully',
+        message: 'Hospital registration submitted successfully! Your account is waiting for approval from the Super Admin. You can log in once approved.',
         tenantId: tenant.id,
         userId: user.id
       };
@@ -115,7 +128,8 @@ export class AuthService {
           phone: data.phone,
           name: data.name,
           role: Role.DOCTOR,
-          isActive: false, // Pending Admin Approval
+          isActive: false, // Pending Super Admin Approval
+          approvalStatus: 'PENDING',
         }
       });
 
@@ -133,7 +147,7 @@ export class AuthService {
         }
       });
 
-      return { message: 'Doctor registered successfully. Please wait for admin approval to log in.' };
+      return { message: 'Doctor registration submitted successfully! Your account is waiting for approval from the Super Admin. You can log in once approved.' };
     });
   }
 
@@ -167,7 +181,8 @@ export class AuthService {
           phone: data.phone,
           name: data.name,
           role: Role.PATIENT,
-          isActive: true, // Auto-approved
+          isActive: false, // Pending Super Admin approval
+          approvalStatus: 'PENDING',
         }
       });
 
@@ -182,7 +197,7 @@ export class AuthService {
         }
       });
 
-      return { message: 'Patient registered successfully. You can now log in.' };
+      return { message: 'Patient registration submitted successfully! Your account is waiting for approval from the Super Admin. You can log in once approved.' };
     });
   }
 
@@ -208,14 +223,15 @@ export class AuthService {
         }
       });
 
-      // 2. Create User
+      // 2. Create User (Pending Super Admin approval)
       const user = await prisma.user.create({
         data: {
           tenantId: tenant.id,
           phone: data.phone,
           name: data.name,
           role: Role.PHARMACY,
-          isActive: true,
+          isActive: false,
+          approvalStatus: 'PENDING',
         }
       });
 
@@ -232,7 +248,7 @@ export class AuthService {
         }
       });
 
-      return { message: 'Pharmacy registered successfully. You can now log in.' };
+      return { message: 'Pharmacy registration submitted successfully! Your account is waiting for approval from the Super Admin. You can log in once approved.' };
     });
   }
 
@@ -258,14 +274,15 @@ export class AuthService {
         }
       });
 
-      // 2. Create User
+      // 2. Create User (Pending Super Admin approval)
       const user = await prisma.user.create({
         data: {
           tenantId: tenant.id,
           phone: data.phone,
           name: data.name,
           role: Role.LABORATORY,
-          isActive: true,
+          isActive: false,
+          approvalStatus: 'PENDING',
         }
       });
 
@@ -282,7 +299,7 @@ export class AuthService {
         }
       });
 
-      return { message: 'Laboratory registered successfully. You can now log in.' };
+      return { message: 'Laboratory registration submitted successfully! Your account is waiting for approval from the Super Admin. You can log in once approved.' };
     });
   }
 
@@ -308,14 +325,15 @@ export class AuthService {
         }
       });
 
-      // 2. Create User
+      // 2. Create User (Pending Super Admin approval)
       const user = await prisma.user.create({
         data: {
           tenantId: tenant.id,
           phone: data.phone,
           name: data.name,
           role: Role.RADIOLOGY,
-          isActive: true,
+          isActive: false,
+          approvalStatus: 'PENDING',
         }
       });
 
@@ -332,7 +350,7 @@ export class AuthService {
         }
       });
 
-      return { message: 'Radiology center registered successfully. You can now log in.' };
+      return { message: 'Radiology center registration submitted successfully! Your account is waiting for approval from the Super Admin. You can log in once approved.' };
     });
   }
 

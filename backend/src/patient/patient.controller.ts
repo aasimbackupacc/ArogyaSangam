@@ -61,4 +61,26 @@ export class PatientController {
     
     res.end(buffer);
   }
+
+  @Get('bills')
+  getBills(@CurrentUser() user: any) {
+    return this.patientService.getBills(user.tenantId, user.id);
+  }
+
+  @Get('bills/:billId/pdf')
+  async downloadBillPdf(
+    @CurrentUser() user: any,
+    @Param('billId') billId: string,
+    @Res() res: Response
+  ) {
+    const { buffer, billNumber } = await this.patientService.generateBillPdf(user.tenantId, user.id, billId);
+
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="invoice-${billNumber}.pdf"`,
+      'Content-Length': buffer.length,
+    });
+
+    res.end(buffer);
+  }
 }

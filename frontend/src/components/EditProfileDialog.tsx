@@ -240,8 +240,8 @@ export function EditProfileDialog() {
             
             <div className="space-y-2">
               <Label>Phone Number (Login ID)</Label>
-              <div className="flex gap-2">
-                <Input value={phone} onChange={e => {
+              <div className="flex flex-wrap sm:flex-nowrap gap-2">
+                <Input className="flex-1 min-w-0" value={phone} onChange={e => {
                   setPhone(e.target.value);
                   setOtpSent(false);
                   setOtp('');

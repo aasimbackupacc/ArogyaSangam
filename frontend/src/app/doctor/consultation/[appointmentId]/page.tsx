@@ -9,7 +9,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { HeartPulse, Thermometer, Activity, Weight, Droplets, Stethoscope, Pill, FlaskConical, StethoscopeIcon, Calendar, Trash2, Edit } from 'lucide-react';
+import { format } from 'date-fns';
+import { HeartPulse, Thermometer, Activity, Weight, Droplets, Stethoscope, Pill, FlaskConical, StethoscopeIcon, Calendar, Trash2, Edit, Eye, Clock } from 'lucide-react';
 import { commonMedicinesList } from '@/lib/medicines';
 
 export default function ConsultationPage(props: { params: Promise<{ appointmentId: string }> }) {
@@ -57,6 +58,7 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
   const [apiMedicines, setApiMedicines] = useState<string[]>([]);
   const [saveStatus, setSaveStatus] = useState<'' | 'Saving...' | 'Saved'>('');
   const [activeTab, setActiveTab] = useState('prescription');
+  const [openingPdfId, setOpeningPdfId] = useState<string | null>(null);
 
   useEffect(() => {
     if (currentMed.name.length >= 2) {
@@ -327,6 +329,34 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
     setActiveTab('prescription');
   };
 
+  const openPrescriptionPdf = async (prescriptionId: string) => {
+    setOpeningPdfId(prescriptionId);
+    const previewTab = window.open('', '_blank');
+    try {
+      const token = localStorage.getItem('token');
+      const pdfRes = await fetch(`/api/doctor/prescriptions/${prescriptionId}/pdf?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (pdfRes.ok) {
+        const blob = await pdfRes.blob();
+        const url = window.URL.createObjectURL(blob);
+        if (previewTab) {
+          previewTab.location.href = url;
+        } else {
+          window.open(url, '_blank');
+        }
+      } else {
+        previewTab?.close();
+        toast.error('Failed to load prescription PDF');
+      }
+    } catch {
+      previewTab?.close();
+      toast.error('Network error loading prescription PDF');
+    } finally {
+      setOpeningPdfId(null);
+    }
+  };
+
   const completeConsultation = async () => {
     if (!diagnosis) {
       toast.error('Diagnosis is required');
@@ -349,9 +379,9 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
           notes, 
           advice, 
           followUpDate: followUpDate || null, 
-          routedPharmacyTenantIds,
-          routedLabTenantIds,
-          routedRadiologyTenantIds,
+          routedPharmacyTenantIds: routedPharmacyTenantIds.filter(id => pharmacies.some(p => p.id === id)),
+          routedLabTenantIds: routedLabTenantIds.filter(id => laboratories.some(l => l.id === id)),
+          routedRadiologyTenantIds: routedRadiologyTenantIds.filter(id => radiologies.some(r => r.id === id)),
           medicines, 
           tests 
         })
@@ -383,171 +413,160 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
 
   if (!appointment) return (
     <div className="flex h-screen items-center justify-center">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+      <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-emerald-500"></div>
     </div>
   );
 
   return (
-    <div className="flex flex-col min-h-full gap-8 max-w-7xl mx-auto pb-12 px-4 sm:px-6 lg:px-8 mt-6">
+    <div className="flex flex-col min-h-full gap-5 sm:gap-6 max-w-7xl mx-auto pb-12">
       
-      <div className="shrink-0 bg-gradient-to-r from-indigo-50/50 via-white to-indigo-50/30 border border-indigo-100 rounded-2xl shadow-sm p-6 sm:p-8 relative overflow-hidden">
-        <div className="absolute top-0 right-0 opacity-5 text-indigo-900 pointer-events-none transform translate-x-1/4 -translate-y-1/4">
-          <Stethoscope className="w-80 h-80" />
+      {/* ── Patient Profile Banner ── */}
+      <div className="shrink-0 bg-white dark:bg-[#0b1121] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm p-4 sm:p-6 relative overflow-hidden">
+        <div className="absolute top-0 right-0 opacity-5 text-emerald-900 dark:text-emerald-400 pointer-events-none transform translate-x-1/4 -translate-y-1/4">
+          <Stethoscope className="w-72 h-72" />
         </div>
         
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center relative z-10 gap-6">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center relative z-10 gap-4">
           <div className="flex items-center gap-4">
-            <div className="h-14 w-14 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center shadow-inner">
-              <span className="text-2xl font-bold">{appointment.patient.name.charAt(0)}</span>
+            <div className="h-14 w-14 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md font-bold text-xl shrink-0">
+              {appointment.patient.name.charAt(0)}
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-slate-800 tracking-tight">
-                {appointment.patient.name}
-              </h1>
-              <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-500 mt-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                  {appointment.patient.name}
+                </h1>
+                <span className="text-[11px] bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 font-bold px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                  Live Consultation
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">
                 <span>Age: {appointment.patient.age || 'N/A'}</span>
-                <span className="text-slate-300">•</span>
-                <span>Gender: {appointment.patient.gender || 'N/A'}</span>
-                <span className="text-slate-300">•</span>
+                <span className="text-slate-300 dark:text-slate-700">•</span>
+                <span className="capitalize">Gender: {appointment.patient.gender?.toLowerCase() || 'N/A'}</span>
+                <span className="text-slate-300 dark:text-slate-700">•</span>
                 <span>Mobile: {appointment.patient.phone || 'N/A'}</span>
               </div>
-              <p className="text-xs text-slate-400 mt-1 flex items-center gap-2">
-                <span>Date: {new Date(appointment.date).toLocaleString()}</span>
-                <span className="text-slate-300">•</span>
-                <span>Dept: {appointment.doctor?.specialization || 'N/A'}</span>
+              <p className="text-xs text-slate-400 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span>Scheduled: {new Date(appointment.date).toLocaleString()}</span>
+                <span className="text-slate-300 dark:text-slate-700">•</span>
+                <span>Specialization: {appointment.doctor?.specialization || 'Clinical'}</span>
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 bg-white p-3 rounded-xl border border-indigo-50 shadow-sm w-full md:w-max hidden">
-            {/* Removed OPD and Type per user request */}
+          <div className="flex items-center gap-2 self-end md:self-auto">
+            {saveStatus && (
+              <span className={`text-xs font-semibold px-3 py-1 rounded-lg border ${
+                saveStatus === 'Saving...' ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 border-amber-200 dark:border-amber-800' : 
+                saveStatus === 'Saved' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800' :
+                'bg-slate-50 text-slate-600 dark:bg-slate-900 dark:text-slate-400 border-slate-200 dark:border-slate-800'
+              }`}>
+                {saveStatus}
+              </span>
+            )}
           </div>
         </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 p-1 bg-slate-100/80 backdrop-blur-sm rounded-xl mb-6">
-          <TabsTrigger value="history" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm transition-all duration-300">Medical History</TabsTrigger>
-          <TabsTrigger value="prescription" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm transition-all duration-300">Prescription Builder</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2 h-auto p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl mb-6">
+          <TabsTrigger value="prescription" className="rounded-lg text-[11px] sm:text-sm py-2 font-bold data-[state=active]:bg-white dark:data-[state=active]:bg-[#064e3b] dark:data-[state=active]:text-white data-[state=active]:shadow-sm transition-all whitespace-normal text-center">
+            Prescription & EMR
+          </TabsTrigger>
+          <TabsTrigger value="history" className="rounded-lg text-[11px] sm:text-sm py-2 font-bold data-[state=active]:bg-white dark:data-[state=active]:bg-[#064e3b] dark:data-[state=active]:text-white data-[state=active]:shadow-sm transition-all whitespace-normal text-center">
+            Medical History ({history.length})
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="history" className="mt-4">
-          <Card>
-            <CardHeader><CardTitle>Past Consultations</CardTitle></CardHeader>
-            <CardContent>
-              {history.length === 0 ? <p className="text-slate-500">No past history found.</p> : (
-                <div className="space-y-4">
-                  {history.map((h: any) => (
-                    <div 
-                      key={h.id} 
-                      className="p-4 border rounded-lg cursor-pointer hover:border-indigo-300 hover:shadow-md transition-all duration-200 bg-white group"
-                      onClick={() => editPrescription(h.id)}
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-3">
-                          <p className="font-bold group-hover:text-indigo-700 transition-colors">{new Date(h.date).toLocaleDateString()} - Dr. {h.doctor.name}</p>
-                          <span className={`text-xs px-2 py-1 rounded-full font-semibold ${h.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
-                            {h.status === 'COMPLETED' ? 'Completed' : 'Incomplete (Draft)'}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={(e) => { e.stopPropagation(); editPrescription(h.id); }} 
-                            className="text-indigo-500 hover:text-indigo-700 hover:bg-indigo-50 w-8 h-8 rounded-full"
-                            title="Edit Prescription"
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={(e) => { e.stopPropagation(); deleteHistory(h.id); }} 
-                            className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 w-8 h-8 rounded-full"
-                            title="Delete History"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                      {h.prescription ? (
-                        <div className="mt-4 space-y-4 text-sm text-slate-700 bg-slate-50/50 p-4 rounded-xl border border-slate-100">
-                          
-                          {/* Primary Diagnosis */}
-                          <div>
-                            <p className="font-bold text-slate-900 mb-1">Primary Diagnosis:</p>
-                            <p>{h.prescription.diagnosisNotes || h.prescription.diagnosis || 'None'}</p>
+          <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] shadow-sm rounded-2xl">
+            <CardHeader className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 p-4 sm:p-5">
+              <CardTitle className="text-base font-bold text-slate-800 dark:text-white">Past Consultations & Clinical Records</CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 sm:p-6">
+              {history.length === 0 ? (
+                <p className="text-slate-400 dark:text-slate-500 text-sm text-center py-8">No previous consultation history found for this patient.</p>
+              ) : (
+                <div className="space-y-3">
+                  {history.map((h: any) => {
+                    const visitDate = new Date(h.date);
+                    const formattedDate = format(visitDate, 'dd/MMM/yyyy').toLowerCase();
+                    const formattedTime = h.timeSlot || format(visitDate, 'hh:mm a');
+                    const patientDisplayName = h.patient?.name || appointment?.patient?.name || 'Patient';
+
+                    return (
+                      <div 
+                        key={h.id} 
+                        className="p-4 border border-slate-200 dark:border-slate-800 rounded-xl hover:border-emerald-500/50 dark:hover:border-emerald-500/50 transition-all bg-white dark:bg-slate-900/40 group"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="font-bold text-slate-900 dark:text-white text-sm sm:text-base truncate">
+                                {patientDisplayName}
+                              </p>
+                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                                h.status === 'COMPLETED' 
+                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400' 
+                                  : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400'
+                              }`}>
+                                {h.status === 'COMPLETED' ? 'Completed' : 'Draft'}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                              <span className="inline-flex items-center gap-1">
+                                <Calendar className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                {formattedDate}
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                {formattedTime}
+                              </span>
+                            </div>
                           </div>
 
-                          {/* Chief Complaints & Advice */}
-                          {(h.prescription.chiefComplaints || h.prescription.advice || h.prescription.clinicalNotes) && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-200">
-                              {h.prescription.chiefComplaints && (
-                                <div>
-                                  <p className="font-bold text-slate-900 mb-1">Chief Complaints:</p>
-                                  <p>{h.prescription.chiefComplaints}</p>
-                                </div>
-                              )}
-                              {(h.prescription.advice || h.prescription.clinicalNotes) && (
-                                <div>
-                                  <p className="font-bold text-slate-900 mb-1">Advice & Notes:</p>
-                                  <p>{h.prescription.advice || h.prescription.clinicalNotes}</p>
-                                </div>
-                              )}
-                            </div>
-                          )}
-
-                          {/* Vitals */}
-                          {h.vitals && (
-                            <div className="pt-2 border-t border-slate-200">
-                              <p className="font-bold text-slate-900 mb-1">Vitals:</p>
-                              <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
-                                {h.vitals.bloodPressure && <span>BP: {h.vitals.bloodPressure}</span>}
-                                {h.vitals.pulseRate && <span>Pulse: {h.vitals.pulseRate}</span>}
-                                {h.vitals.temperature && <span>Temp: {h.vitals.temperature}°F</span>}
-                                {h.vitals.spo2 && <span>SPO2: {h.vitals.spo2}%</span>}
-                                {h.vitals.weight && <span>Weight: {h.vitals.weight}kg</span>}
-                                {h.vitals.sugarLevel && <span>Sugar: {h.vitals.sugarLevel}</span>}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Medicines */}
-                          {h.prescription.medicines && h.prescription.medicines.length > 0 && (
-                            <div className="pt-2 border-t border-slate-200">
-                              <p className="font-bold text-slate-900 mb-1">Medicines:</p>
-                              <ul className="list-disc pl-5 space-y-1">
-                                {h.prescription.medicines.map((m: any, i: number) => (
-                                  <li key={i}>{m.medicineName || m.name} <span className="text-slate-500">({m.dosage}, {m.duration})</span> - {m.timing}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-
-                          {/* Tests */}
-                          {h.prescription.tests && h.prescription.tests.length > 0 && (
-                            <div className="pt-2 border-t border-slate-200">
-                              <p className="font-bold text-slate-900 mb-1">Lab Tests:</p>
-                              <ul className="list-disc pl-5 space-y-1">
-                                {h.prescription.tests.map((t: any, i: number) => (
-                                  <li key={i}>{t.testName} <span className="text-slate-500">{t.notes ? `- ${t.notes}` : ''}</span></li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-
-                          {/* Follow-up */}
-                          {h.prescription.followUpDate && (
-                            <div className="pt-2 border-t border-slate-200 text-indigo-700 font-medium flex items-center gap-2">
-                              <Calendar className="w-4 h-4" />
-                              Follow-up Date: {new Date(h.prescription.followUpDate).toLocaleDateString()}
-                            </div>
-                          )}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (h.prescription?.id) {
+                                  openPrescriptionPdf(h.prescription.id);
+                                }
+                              }}
+                              disabled={!h.prescription?.id || openingPdfId === h.prescription?.id}
+                              className="h-8 px-2.5 rounded-lg border-slate-200 dark:border-slate-800 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 disabled:opacity-50"
+                              title={h.prescription ? 'View Printed Prescription' : 'No prescription attached'}
+                            >
+                              <Eye className="w-3.5 h-3.5 mr-1.5" />
+                              {openingPdfId === h.prescription?.id ? 'Opening...' : 'View Prescription'}
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={(e) => { e.stopPropagation(); editPrescription(h.id); }} 
+                              className="text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-slate-800 w-8 h-8 rounded-full"
+                              title="Edit Prescription"
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={(e) => { e.stopPropagation(); deleteHistory(h.id); }} 
+                              className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-slate-800 w-8 h-8 rounded-full"
+                              title="Delete History"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
                         </div>
-                      ) : <p className="text-sm text-slate-500 mt-2">No prescription attached.</p>}
-                    </div>
-                  ))}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </CardContent>
@@ -555,120 +574,138 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
         </TabsContent>
 
         <TabsContent value="prescription" className="mt-0 outline-none space-y-6">
-          <Card className="border-0 shadow-lg shadow-slate-200/50 rounded-2xl overflow-hidden transition-all duration-300">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4">
-              <CardTitle className="flex items-center gap-2 text-lg text-slate-800">
-                <Stethoscope className="w-5 h-5 text-indigo-500" />
-                Primary Diagnosis
+          {/* Primary Diagnosis */}
+          <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] shadow-sm rounded-2xl overflow-hidden">
+            <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 px-4 sm:px-6 py-3.5">
+              <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-800 dark:text-white">
+                <Stethoscope className="w-4 h-4 text-emerald-500" />
+                Primary Diagnosis & Chief Concern
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-6">
-              <div className="space-y-2">
-                <Label className="text-slate-600">Primary Diagnosis <span className="text-red-500">*</span></Label>
-                <Input className="bg-slate-50/50 border-slate-200 focus:border-indigo-400 shadow-inner" value={diagnosis} onChange={e => setDiagnosis(e.target.value)} placeholder="e.g. Viral Fever" />
+            <CardContent className="p-4 sm:p-6">
+              <div className="space-y-1.5">
+                <Label className="text-slate-700 dark:text-slate-300 font-semibold text-xs sm:text-sm">
+                  Primary Clinical Diagnosis <span className="text-red-500">*</span>
+                </Label>
+                <Input 
+                  className="bg-slate-50 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 dark:text-white text-xs sm:text-sm rounded-xl focus:border-emerald-500" 
+                  value={diagnosis} 
+                  onChange={e => setDiagnosis(e.target.value)} 
+                  placeholder="e.g. Acute Viral Bronchitis, Type 2 Diabetes Follow-up" 
+                />
               </div>
             </CardContent>
           </Card>
 
+          {/* Vitals and Complaints Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card className="border-0 shadow-lg shadow-slate-200/50 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-xl">
-              <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4">
-                <CardTitle className="flex items-center gap-2 text-lg text-slate-800">
-                  <Activity className="w-5 h-5 text-rose-500" />
+            {/* Vitals */}
+            <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] shadow-sm rounded-2xl overflow-hidden">
+              <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 px-4 sm:px-6 py-3.5">
+                <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-800 dark:text-white">
+                  <Activity className="w-4 h-4 text-emerald-500" />
                   Clinical Findings & Vitals
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-6">
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-5">
-                  <div className="space-y-2 group">
-                    <Label className="flex items-center gap-1.5 text-slate-600 group-hover:text-indigo-600 transition-colors"><HeartPulse className="w-4 h-4" /> BP (mmHg)</Label>
-                    <Input className="bg-slate-50/50 border-slate-200 focus:border-indigo-400 focus:ring-indigo-400/20 transition-all" value={vitals.bloodPressure} onChange={e => setVitals({...vitals, bloodPressure: e.target.value})} placeholder="e.g. 120/80" />
+              <CardContent className="p-4 sm:p-6">
+                <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                      <HeartPulse className="w-3.5 h-3.5 text-rose-500" /> BP (mmHg)
+                    </Label>
+                    <Input className="h-9 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 dark:text-white" value={vitals.bloodPressure} onChange={e => setVitals({...vitals, bloodPressure: e.target.value})} placeholder="120/80" />
                   </div>
-                  <div className="space-y-2 group">
-                    <Label className="flex items-center gap-1.5 text-slate-600 group-hover:text-indigo-600 transition-colors"><Activity className="w-4 h-4" /> Pulse (bpm)</Label>
-                    <Input className="bg-slate-50/50 border-slate-200 focus:border-indigo-400 focus:ring-indigo-400/20 transition-all" value={vitals.pulseRate} onChange={e => setVitals({...vitals, pulseRate: e.target.value})} placeholder="e.g. 72" />
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                      <Activity className="w-3.5 h-3.5 text-emerald-500" /> Pulse (bpm)
+                    </Label>
+                    <Input className="h-9 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 dark:text-white" value={vitals.pulseRate} onChange={e => setVitals({...vitals, pulseRate: e.target.value})} placeholder="72" />
                   </div>
-                  <div className="space-y-2 group">
-                    <Label className="flex items-center gap-1.5 text-slate-600 group-hover:text-indigo-600 transition-colors"><Thermometer className="w-4 h-4" /> Temp (°F)</Label>
-                    <Input className="bg-slate-50/50 border-slate-200 focus:border-indigo-400 focus:ring-indigo-400/20 transition-all" value={vitals.temperature} onChange={e => setVitals({...vitals, temperature: e.target.value})} placeholder="e.g. 98.6" />
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                      <Thermometer className="w-3.5 h-3.5 text-amber-500" /> Temp (°F)
+                    </Label>
+                    <Input className="h-9 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 dark:text-white" value={vitals.temperature} onChange={e => setVitals({...vitals, temperature: e.target.value})} placeholder="98.6" />
                   </div>
-                  <div className="space-y-2 group">
-                    <Label className="flex items-center gap-1.5 text-slate-600 group-hover:text-indigo-600 transition-colors"><Activity className="w-4 h-4" /> SPO2 (%)</Label>
-                    <Input className="bg-slate-50/50 border-slate-200 focus:border-indigo-400 focus:ring-indigo-400/20 transition-all" value={vitals.spo2} onChange={e => setVitals({...vitals, spo2: e.target.value})} placeholder="e.g. 98" />
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                      <Activity className="w-3.5 h-3.5 text-cyan-500" /> SPO2 (%)
+                    </Label>
+                    <Input className="h-9 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 dark:text-white" value={vitals.spo2} onChange={e => setVitals({...vitals, spo2: e.target.value})} placeholder="99" />
                   </div>
-                  <div className="space-y-2 group">
-                    <Label className="flex items-center gap-1.5 text-slate-600 group-hover:text-indigo-600 transition-colors"><Weight className="w-4 h-4" /> Weight (kg)</Label>
-                    <Input className="bg-slate-50/50 border-slate-200 focus:border-indigo-400 focus:ring-indigo-400/20 transition-all" value={vitals.weight} onChange={e => setVitals({...vitals, weight: e.target.value})} placeholder="e.g. 70" />
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                      <Weight className="w-3.5 h-3.5 text-indigo-500" /> Weight (kg)
+                    </Label>
+                    <Input className="h-9 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 dark:text-white" value={vitals.weight} onChange={e => setVitals({...vitals, weight: e.target.value})} placeholder="70" />
                   </div>
-                  <div className="space-y-2 group">
-                    <Label className="flex items-center gap-1.5 text-slate-600 group-hover:text-indigo-600 transition-colors"><Droplets className="w-4 h-4 text-blue-500" /> Sugar Level</Label>
-                    <Input className="bg-slate-50/50 border-slate-200 focus:border-indigo-400 focus:ring-indigo-400/20 transition-all" value={vitals.sugarLevel} onChange={e => setVitals({...vitals, sugarLevel: e.target.value})} placeholder="e.g. 110 mg/dL" />
-                  </div>
-                  <div className="space-y-2 group">
-                    <Label className="flex items-center gap-1.5 text-slate-600 group-hover:text-indigo-600 transition-colors"><Activity className="w-4 h-4" /> Resp Rate</Label>
-                    <Input className="bg-slate-50/50 border-slate-200 focus:border-indigo-400 focus:ring-indigo-400/20 transition-all" value={vitals.respiratoryRate} onChange={e => setVitals({...vitals, respiratoryRate: e.target.value})} placeholder="e.g. 16" />
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                      <Droplets className="w-3.5 h-3.5 text-blue-500" /> Blood Sugar
+                    </Label>
+                    <Input className="h-9 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 dark:text-white" value={vitals.sugarLevel} onChange={e => setVitals({...vitals, sugarLevel: e.target.value})} placeholder="105 mg/dL" />
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border-0 shadow-lg shadow-slate-200/50 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-xl">
-              <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4">
-                <CardTitle className="flex items-center gap-2 text-lg text-slate-800">
-                  <StethoscopeIcon className="w-5 h-5 text-indigo-500" />
-                  Chief Complaints & Advice
+            {/* Complaints and Advice */}
+            <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] shadow-sm rounded-2xl overflow-hidden">
+              <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 px-4 sm:px-6 py-3.5">
+                <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-800 dark:text-white">
+                  <StethoscopeIcon className="w-4 h-4 text-emerald-500" />
+                  Chief Complaints & Clinical Advice
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-6 space-y-5">
-                <div className="space-y-2">
-                  <Label className="text-slate-600">Chief Complaints (Optional)</Label>
-                  <Input className="bg-slate-50/50 border-slate-200 focus:border-indigo-400" value={chiefComplaints} onChange={e => setChiefComplaints(e.target.value)} placeholder="e.g. Fever for 3 days, headache" />
+              <CardContent className="p-4 sm:p-6 space-y-3">
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-600 dark:text-slate-400">Chief Symptoms / Complaints</Label>
+                  <Input className="h-9 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 dark:text-white" value={chiefComplaints} onChange={e => setChiefComplaints(e.target.value)} placeholder="e.g. Cough, sore throat, mild fever" />
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-slate-600">Advice / Notes (Optional)</Label>
-                  <Input className="bg-slate-50/50 border-slate-200 focus:border-indigo-400" value={advice} onChange={e => setAdvice(e.target.value)} placeholder="e.g. Drink plenty of fluids, rest" />
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-600 dark:text-slate-400">Dietary & General Medical Advice</Label>
+                  <Input className="h-9 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 dark:text-white" value={advice} onChange={e => setAdvice(e.target.value)} placeholder="e.g. Adequate hydration, warm saline gargles" />
                 </div>
               </CardContent>
             </Card>
           </div>
 
-
-          <Card className="border-0 shadow-lg shadow-slate-200/50 rounded-2xl overflow-hidden transition-all duration-300">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2 text-lg text-slate-800">
-                <Pill className="w-5 h-5 text-purple-500" />
-                Medicines
+          {/* Medicines Prescription */}
+          <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] shadow-sm rounded-2xl !overflow-visible">
+            <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 rounded-t-2xl">
+              <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-800 dark:text-white">
+                <Pill className="w-4 h-4 text-emerald-500" />
+                Medications ({medicines.length})
               </CardTitle>
               <div className="relative">
                 <Button 
                   variant="outline" 
+                  size="sm"
                   onClick={() => setShowPharmacyShare(!showPharmacyShare)}
+                  className="rounded-xl border-slate-200 dark:border-slate-800 text-xs h-8"
                 >
-                  Select Pharmacies
+                  Route Pharmacy ({routedPharmacyTenantIds.length})
                 </Button>
                 {showPharmacyShare && (
-                  <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-lg shadow-lg z-50 p-4">
-                    <h4 className="font-semibold text-sm mb-3">Select Pharmacies</h4>
+                  <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-3rem)] bg-white dark:bg-[#0b1121] border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 p-3">
+                    <h4 className="font-bold text-xs text-slate-800 dark:text-white mb-2">Shortlisted Pharmacies</h4>
                     {pharmacies.length === 0 ? (
-                      <p className="text-sm text-slate-500">No shortlisted pharmacies.</p>
+                      <p className="text-xs text-slate-400">No shortlisted pharmacies.</p>
                     ) : (
-                      <div className="space-y-2 max-h-48 overflow-y-auto">
+                      <div className="space-y-1.5 max-h-48 overflow-y-auto">
                         {pharmacies.map(p => (
-                          <label key={p.id} className="flex items-center space-x-2 text-sm cursor-pointer hover:bg-slate-50 p-1 rounded">
+                          <label key={p.id} className="flex items-center space-x-2 text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 p-1.5 rounded-lg text-slate-700 dark:text-slate-200">
                             <input 
                               type="checkbox" 
                               checked={routedPharmacyTenantIds.includes(p.id)}
                               onChange={(e) => {
                                 let nextIds;
-                                if (e.target.checked) {
-                                  nextIds = [...routedPharmacyTenantIds, p.id];
-                                } else {
-                                  nextIds = routedPharmacyTenantIds.filter(id => id !== p.id);
-                                }
+                                if (e.target.checked) nextIds = [...routedPharmacyTenantIds, p.id];
+                                else nextIds = routedPharmacyTenantIds.filter(id => id !== p.id);
                                 setRoutedPharmacyTenantIds(nextIds);
                                 localStorage.setItem('defaultPharmacyTenantIds', JSON.stringify(nextIds));
                               }}
-                              className="rounded border-slate-300"
+                              className="rounded border-slate-300 dark:border-slate-700 accent-emerald-600"
                             />
                             <span>{p.name}</span>
                           </label>
@@ -679,24 +716,23 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
                 )}
               </div>
             </CardHeader>
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6 space-y-4">
               <datalist id="medicine-list">
                 {apiMedicines.map((med, idx) => <option key={idx} value={med} />)}
               </datalist>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-5 items-end mb-8 bg-indigo-50/50 p-5 rounded-xl border border-indigo-100 shadow-sm relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-100/50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
-                
-                <div className="space-y-2 col-span-2 relative z-10">
-                  <Label className="text-indigo-900 font-medium">Medicine Name <span className="text-red-500">*</span></Label>
-                  <Input list="medicine-list" className="bg-white border-indigo-200 focus:border-indigo-400 focus:ring-indigo-400/20" value={currentMed.name} onChange={e => setCurrentMed({...currentMed, name: e.target.value})} placeholder="e.g. Paracetamol" />
+
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-50 dark:bg-slate-900/60 p-3.5 sm:p-4 rounded-xl border border-slate-100 dark:border-slate-800">
+                <div className="space-y-1 col-span-1 md:col-span-2">
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Medicine Name <span className="text-red-500">*</span></Label>
+                  <Input list="medicine-list" className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 dark:text-white h-9 text-xs rounded-xl" value={currentMed.name} onChange={e => setCurrentMed({...currentMed, name: e.target.value})} placeholder="e.g. Paracetamol, Amoxicillin" />
                 </div>
-                <div className="space-y-2 relative z-10">
-                  <Label className="text-indigo-900 font-medium">Strength</Label>
-                  <Input className="bg-white border-indigo-200 focus:border-indigo-400 focus:ring-indigo-400/20" value={currentMed.strength} onChange={e => setCurrentMed({...currentMed, strength: e.target.value})} placeholder="e.g. 500mg" />
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Strength</Label>
+                  <Input className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 dark:text-white h-9 text-xs rounded-xl" value={currentMed.strength} onChange={e => setCurrentMed({...currentMed, strength: e.target.value})} placeholder="e.g. 500mg, 10ml" />
                 </div>
-                <div className="space-y-2 relative z-10">
-                  <Label className="text-indigo-900 font-medium">Route <span className="text-red-500">*</span></Label>
-                  <select className="flex h-10 w-full rounded-md border border-indigo-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400/20 focus:border-indigo-400" value={currentMed.route} onChange={e => setCurrentMed({...currentMed, route: e.target.value})}>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Route <span className="text-red-500">*</span></Label>
+                  <select className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 px-3 text-xs focus:border-emerald-500 outline-none" value={currentMed.route} onChange={e => setCurrentMed({...currentMed, route: e.target.value})}>
                     <option value="">Select Route</option>
                     <option value="Oral">Oral</option>
                     <option value="IV">IV</option>
@@ -706,44 +742,36 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
                     <option value="Drops">Drops</option>
                   </select>
                 </div>
-                <div className="space-y-2 relative z-10">
-                  <Label className="text-indigo-900 font-medium">Dose Pattern <span className="text-red-500">*</span></Label>
-                  <div className="grid grid-cols-3 gap-2 h-10">
-                    <button
-                      type="button"
-                      className={`rounded-md text-xs font-semibold transition-all shadow-sm flex items-center justify-center border ${(currentMed.dosage || '0-0-0').split('-')[0] === '1' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-indigo-200 hover:bg-indigo-50 hover:border-indigo-300'}`}
-                      onClick={() => {
-                        const parts = (currentMed.dosage || '0-0-0').split('-');
-                        while(parts.length < 3) parts.push('0');
-                        parts[0] = parts[0] === '1' ? '0' : '1';
-                        setCurrentMed({...currentMed, dosage: parts.join('-')});
-                      }}
-                    >Morning</button>
-                    <button
-                      type="button"
-                      className={`rounded-md text-xs font-semibold transition-all shadow-sm flex items-center justify-center border ${(currentMed.dosage || '0-0-0').split('-')[1] === '1' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-indigo-200 hover:bg-indigo-50 hover:border-indigo-300'}`}
-                      onClick={() => {
-                        const parts = (currentMed.dosage || '0-0-0').split('-');
-                        while(parts.length < 3) parts.push('0');
-                        parts[1] = parts[1] === '1' ? '0' : '1';
-                        setCurrentMed({...currentMed, dosage: parts.join('-')});
-                      }}
-                    >Afternoon</button>
-                    <button
-                      type="button"
-                      className={`rounded-md text-xs font-semibold transition-all shadow-sm flex items-center justify-center border ${(currentMed.dosage || '0-0-0').split('-')[2] === '1' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-indigo-200 hover:bg-indigo-50 hover:border-indigo-300'}`}
-                      onClick={() => {
-                        const parts = (currentMed.dosage || '0-0-0').split('-');
-                        while(parts.length < 3) parts.push('0');
-                        parts[2] = parts[2] === '1' ? '0' : '1';
-                        setCurrentMed({...currentMed, dosage: parts.join('-')});
-                      }}
-                    >Evening</button>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Dose Pattern <span className="text-red-500">*</span></Label>
+                  <div className="grid grid-cols-3 gap-1.5 h-9">
+                    {['Morning', 'Afternoon', 'Evening'].map((period, idx) => {
+                      const parts = (currentMed.dosage || '0-0-0').split('-');
+                      while(parts.length < 3) parts.push('0');
+                      const active = parts[idx] === '1';
+                      return (
+                        <button
+                          key={period}
+                          type="button"
+                          className={`rounded-lg text-[10px] font-semibold transition-all border ${
+                            active 
+                              ? 'bg-emerald-600 text-white border-emerald-600' 
+                              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                          }`}
+                          onClick={() => {
+                            parts[idx] = active ? '0' : '1';
+                            setCurrentMed({...currentMed, dosage: parts.join('-')});
+                          }}
+                        >
+                          {period}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-                <div className="space-y-2 relative z-10">
-                  <Label className="text-indigo-900 font-medium">Timing <span className="text-red-500">*</span></Label>
-                  <select className="flex h-10 w-full rounded-md border border-indigo-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400/20 focus:border-indigo-400" value={currentMed.timing} onChange={e => setCurrentMed({...currentMed, timing: e.target.value})}>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Timing <span className="text-red-500">*</span></Label>
+                  <select className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 px-3 text-xs focus:border-emerald-500 outline-none" value={currentMed.timing} onChange={e => setCurrentMed({...currentMed, timing: e.target.value})}>
                     <option value="">Select Timing</option>
                     <option value="Before Food">Before Food</option>
                     <option value="After Food">After Food</option>
@@ -751,52 +779,47 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
                     <option value="Any Time">Any Time</option>
                   </select>
                 </div>
-                <div className="space-y-2 relative z-10">
-                  <Label className="text-indigo-900 font-medium">Duration <span className="text-red-500">*</span></Label>
-                  <Input className="bg-white border-indigo-200 focus:border-indigo-400 focus:ring-indigo-400/20" value={currentMed.duration} onChange={e => setCurrentMed({...currentMed, duration: e.target.value})} placeholder="e.g. 5 days" />
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Duration <span className="text-red-500">*</span></Label>
+                  <Input className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 dark:text-white h-9 text-xs rounded-xl" value={currentMed.duration} onChange={e => setCurrentMed({...currentMed, duration: e.target.value})} placeholder="e.g. 5 days" />
                 </div>
-                <div className="space-y-2 col-span-3 md:col-span-1 relative z-10">
-                  <Label className="text-indigo-900 font-medium">Special Instructions</Label>
-                  <Input className="bg-white border-indigo-200 focus:border-indigo-400 focus:ring-indigo-400/20" value={currentMed.notes} onChange={e => setCurrentMed({...currentMed, notes: e.target.value})} placeholder="e.g. Take with warm water" />
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Special Instructions</Label>
+                  <Input className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 dark:text-white h-9 text-xs rounded-xl" value={currentMed.notes} onChange={e => setCurrentMed({...currentMed, notes: e.target.value})} placeholder="e.g. With warm water" />
                 </div>
-                <div className="col-span-full md:col-span-4 mt-2 relative z-10">
-                  <Button onClick={addMedicine} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-md transition-all">Add Medicine</Button>
+                <div className="col-span-full mt-2">
+                  <Button onClick={addMedicine} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs h-9">
+                    Add Medicine to List
+                  </Button>
                 </div>
               </div>
 
               {medicines.length > 0 && (
-                <div className="rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
                   <Table>
-                    <TableHeader className="bg-slate-50">
-                      <TableRow className="hover:bg-slate-50">
-                        <TableHead className="font-semibold text-slate-700">Medicine</TableHead>
-                        <TableHead className="font-semibold text-slate-700">Strength</TableHead>
-                        <TableHead className="font-semibold text-slate-700">Dose & Timing</TableHead>
-                        <TableHead className="font-semibold text-slate-700">Route</TableHead>
-                        <TableHead className="font-semibold text-slate-700">Duration</TableHead>
-                        <TableHead className="font-semibold text-slate-700">Instructions</TableHead>
-                        <TableHead className="text-right font-semibold text-slate-700">Actions</TableHead>
+                    <TableHeader className="bg-slate-50 dark:bg-slate-900/70">
+                      <TableRow>
+                        <TableHead className="text-xs font-bold text-slate-600 dark:text-slate-400">Medicine</TableHead>
+                        <TableHead className="text-xs font-bold text-slate-600 dark:text-slate-400">Strength</TableHead>
+                        <TableHead className="text-xs font-bold text-slate-600 dark:text-slate-400">Pattern & Timing</TableHead>
+                        <TableHead className="text-xs font-bold text-slate-600 dark:text-slate-400">Duration</TableHead>
+                        <TableHead className="text-right text-xs font-bold text-slate-600 dark:text-slate-400">Action</TableHead>
                       </TableRow>
                     </TableHeader>
-                    <TableBody>
+                    <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {medicines.map((med, i) => (
-                        <TableRow key={i} className="group transition-colors hover:bg-slate-50/80">
-                          <TableCell className="font-medium text-slate-900">{med.name}</TableCell>
-                          <TableCell className="text-slate-600">{med.strength || '-'}</TableCell>
-                          <TableCell>
-                            <div className="font-medium text-slate-700">{med.dosage}</div>
-                            <div className="text-xs text-slate-500">{med.timing}</div>
+                        <TableRow key={i} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                          <TableCell className="font-bold text-slate-900 dark:text-white text-xs">{med.name}</TableCell>
+                          <TableCell className="text-slate-600 dark:text-slate-400 text-xs">{med.strength || '-'}</TableCell>
+                          <TableCell className="text-xs">
+                            <span className="font-bold text-emerald-600 dark:text-emerald-400">{med.dosage}</span>
+                            <span className="text-slate-400 ml-1.5">• {med.timing}</span>
                           </TableCell>
-                          <TableCell className="text-slate-600">
-                            <span className="inline-flex items-center px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 text-xs font-medium">
-                              {med.route}
-                            </span>
-                          </TableCell>
-                          <TableCell className="text-slate-600">{med.duration}</TableCell>
-                          <TableCell className="text-slate-500 text-sm max-w-[200px] truncate">{med.notes || '-'}</TableCell>
-                          <TableCell className="text-right flex items-center justify-end gap-2">
-                            <Button variant="ghost" size="sm" onClick={() => editMedicine(i)} className="text-indigo-500 hover:text-indigo-700 hover:bg-indigo-50">Edit</Button>
-                            <Button variant="ghost" size="sm" onClick={() => removeMedicine(i)} className="text-rose-500 hover:text-rose-700 hover:bg-rose-50">Remove</Button>
+                          <TableCell className="text-slate-600 dark:text-slate-400 text-xs">{med.duration}</TableCell>
+                          <TableCell className="text-right">
+                            <Button variant="ghost" size="sm" onClick={() => removeMedicine(i)} className="text-rose-500 hover:text-rose-700 h-7 text-xs">
+                              Remove
+                            </Button>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -807,42 +830,42 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
             </CardContent>
           </Card>
 
-          <Card className="border-0 shadow-lg shadow-slate-200/50 rounded-2xl overflow-hidden transition-all duration-300">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2 text-lg text-slate-800">
-                <FlaskConical className="w-5 h-5 text-teal-500" />
-                Lab Tests & Investigations
+          {/* Lab Tests */}
+          <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] shadow-sm rounded-2xl !overflow-visible">
+            <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 rounded-t-2xl">
+              <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-800 dark:text-white">
+                <FlaskConical className="w-4 h-4 text-emerald-500" />
+                Lab Investigations ({tests.length})
               </CardTitle>
               <div className="relative">
                 <Button 
                   variant="outline" 
+                  size="sm"
                   onClick={() => setShowLabShare(!showLabShare)}
+                  className="rounded-xl border-slate-200 dark:border-slate-800 text-xs h-8"
                 >
-                  Select Laboratories
+                  Route Lab ({routedLabTenantIds.length})
                 </Button>
                 {showLabShare && (
-                  <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-lg shadow-lg z-50 p-4">
-                    <h4 className="font-semibold text-sm mb-3">Select Laboratories</h4>
+                  <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-3rem)] bg-white dark:bg-[#0b1121] border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 p-3">
+                    <h4 className="font-bold text-xs text-slate-800 dark:text-white mb-2">Shortlisted Laboratories</h4>
                     {laboratories.length === 0 ? (
-                      <p className="text-sm text-slate-500">No shortlisted laboratories.</p>
+                      <p className="text-xs text-slate-400">No shortlisted labs.</p>
                     ) : (
-                      <div className="space-y-2 max-h-48 overflow-y-auto">
+                      <div className="space-y-1.5 max-h-48 overflow-y-auto">
                         {laboratories.map(l => (
-                          <label key={l.id} className="flex items-center space-x-2 text-sm cursor-pointer hover:bg-slate-50 p-1 rounded">
+                          <label key={l.id} className="flex items-center space-x-2 text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 p-1.5 rounded-lg text-slate-700 dark:text-slate-200">
                             <input 
                               type="checkbox" 
                               checked={routedLabTenantIds.includes(l.id)}
                               onChange={(e) => {
                                 let nextIds;
-                                if (e.target.checked) {
-                                  nextIds = [...routedLabTenantIds, l.id];
-                                } else {
-                                  nextIds = routedLabTenantIds.filter(id => id !== l.id);
-                                }
+                                if (e.target.checked) nextIds = [...routedLabTenantIds, l.id];
+                                else nextIds = routedLabTenantIds.filter(id => id !== l.id);
                                 setRoutedLabTenantIds(nextIds);
                                 localStorage.setItem('defaultLabTenantIds', JSON.stringify(nextIds));
                               }}
-                              className="rounded border-slate-300"
+                              className="rounded border-slate-300 dark:border-slate-700 accent-emerald-600"
                             />
                             <span>{l.name}</span>
                           </label>
@@ -853,66 +876,63 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
                 )}
               </div>
             </CardHeader>
-            <CardContent className="p-6">
-              <div className="mb-8">
-                <Label className="text-sm font-bold mb-4 block text-slate-800 tracking-wide uppercase">Common Lab Tests</Label>
-                <div className="flex flex-wrap gap-3">
+            <CardContent className="p-4 sm:p-6 space-y-4">
+              <div>
+                <Label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2.5 block">Quick Select Lab Tests</Label>
+                <div className="flex flex-wrap gap-2">
                   {commonLabTests.map(testName => {
                     const isSelected = tests.some(t => t.name === testName);
                     return (
-                      <label 
-                        key={testName} 
-                        className={`flex items-center space-x-2 text-sm cursor-pointer py-2 px-4 rounded-full border transition-all duration-200 select-none shadow-sm hover:shadow-md
-                          ${isSelected ? 'bg-teal-50 border-teal-500 text-teal-800 ring-1 ring-teal-500' : 'bg-white border-slate-200 text-slate-600 hover:border-teal-300 hover:bg-teal-50/30'}`}
+                      <button
+                        key={testName}
+                        type="button"
+                        onClick={() => toggleTest(testName)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all border ${
+                          isSelected 
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-800 dark:text-emerald-300' 
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-300'
+                        }`}
                       >
-                        <input 
-                          type="checkbox" 
-                          checked={isSelected}
-                          onChange={() => toggleTest(testName)}
-                          className="hidden"
-                        />
-                        <div className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-teal-500 border-teal-500' : 'border-slate-300 bg-white'}`}>
-                          {isSelected && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
-                        </div>
-                        <span className="font-medium">{testName}</span>
-                      </label>
+                        {isSelected ? '✓ ' : '+ '}{testName}
+                      </button>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="bg-slate-50 border border-slate-100 p-5 rounded-xl shadow-sm mb-6">
-                <Label className="text-sm font-bold mb-4 block text-slate-800 tracking-wide uppercase">Add Custom Test</Label>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                  <div className="space-y-2 col-span-2">
-                    <Label className="text-slate-600">Test Name</Label>
-                    <Input className="bg-white border-slate-200 focus:border-teal-400 focus:ring-teal-400/20" value={currentTest.name} onChange={e => setCurrentTest({...currentTest, name: e.target.value})} placeholder="e.g. Specific Allergen Panel" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-slate-600">Notes (Optional)</Label>
-                    <Input className="bg-white border-slate-200 focus:border-teal-400 focus:ring-teal-400/20" value={currentTest.notes} onChange={e => setCurrentTest({...currentTest, notes: e.target.value})} placeholder="e.g. Fasting 12 hrs" />
-                  </div>
-                  <Button onClick={addTest} className="bg-teal-600 hover:bg-teal-700 text-white shadow-md">Add Test</Button>
+              <div className="bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-3 items-end">
+                <div className="flex-1 w-full space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Custom Test Name</Label>
+                  <Input className="h-9 text-xs rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 dark:text-white" value={currentTest.name} onChange={e => setCurrentTest({...currentTest, name: e.target.value})} placeholder="e.g. Total IgE, Anti-TPO" />
                 </div>
+                <div className="w-full sm:w-48 space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Instructions</Label>
+                  <Input className="h-9 text-xs rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 dark:text-white" value={currentTest.notes} onChange={e => setCurrentTest({...currentTest, notes: e.target.value})} placeholder="Fasting, Spot urine" />
+                </div>
+                <Button onClick={addTest} className="w-full sm:w-auto h-9 bg-emerald-600 hover:bg-emerald-700 text-white text-xs rounded-xl px-4">
+                  Add Test
+                </Button>
               </div>
 
               {tests.length > 0 && (
-                <div className="rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
                   <Table>
-                    <TableHeader className="bg-slate-50">
-                      <TableRow className="hover:bg-slate-50">
-                        <TableHead className="font-semibold text-slate-700">Selected Test Name</TableHead>
-                        <TableHead className="font-semibold text-slate-700">Notes</TableHead>
-                        <TableHead className="text-right font-semibold text-slate-700">Actions</TableHead>
+                    <TableHeader className="bg-slate-50 dark:bg-slate-900/70">
+                      <TableRow>
+                        <TableHead className="text-xs font-bold text-slate-600 dark:text-slate-400">Test / Investigation Name</TableHead>
+                        <TableHead className="text-xs font-bold text-slate-600 dark:text-slate-400">Clinical Remark</TableHead>
+                        <TableHead className="text-right text-xs font-bold text-slate-600 dark:text-slate-400">Action</TableHead>
                       </TableRow>
                     </TableHeader>
-                    <TableBody>
+                    <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {tests.map((test, i) => (
-                        <TableRow key={i} className="group transition-colors hover:bg-slate-50/80">
-                          <TableCell className="font-medium text-slate-900">{test.name}</TableCell>
-                          <TableCell className="text-slate-600">{test.notes || '-'}</TableCell>
+                        <TableRow key={i} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                          <TableCell className="font-bold text-slate-900 dark:text-white text-xs">{test.name}</TableCell>
+                          <TableCell className="text-slate-500 dark:text-slate-400 text-xs">{test.notes || '-'}</TableCell>
                           <TableCell className="text-right">
-                            <Button variant="ghost" size="sm" onClick={() => removeTest(i)} className="text-rose-500 hover:text-rose-700 hover:bg-rose-50">Remove</Button>
+                            <Button variant="ghost" size="sm" onClick={() => removeTest(i)} className="text-rose-500 hover:text-rose-700 h-7 text-xs">
+                              Remove
+                            </Button>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -923,42 +943,42 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
             </CardContent>
           </Card>
 
-          <Card className="border-0 shadow-lg shadow-slate-200/50 rounded-2xl overflow-hidden transition-all duration-300">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2 text-lg text-slate-800">
-                <Activity className="w-5 h-5 text-blue-500" />
+          {/* Radiology Scans */}
+          <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] shadow-sm rounded-2xl !overflow-visible">
+            <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 rounded-t-2xl">
+              <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-800 dark:text-white">
+                <Activity className="w-4 h-4 text-emerald-500" />
                 Radiology Scans
               </CardTitle>
               <div className="relative">
                 <Button 
                   variant="outline" 
+                  size="sm"
                   onClick={() => setShowRadiologyShare(!showRadiologyShare)}
+                  className="rounded-xl border-slate-200 dark:border-slate-800 text-xs h-8"
                 >
-                  Select Radiologies
+                  Route Radiology ({routedRadiologyTenantIds.length})
                 </Button>
                 {showRadiologyShare && (
-                  <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-lg shadow-lg z-50 p-4">
-                    <h4 className="font-semibold text-sm mb-3">Select Radiologies</h4>
+                  <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-3rem)] bg-white dark:bg-[#0b1121] border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 p-3">
+                    <h4 className="font-bold text-xs text-slate-800 dark:text-white mb-2">Shortlisted Radiology Centers</h4>
                     {radiologies.length === 0 ? (
-                      <p className="text-sm text-slate-500">No shortlisted radiologies.</p>
+                      <p className="text-xs text-slate-400">No shortlisted radiologies.</p>
                     ) : (
-                      <div className="space-y-2 max-h-48 overflow-y-auto">
+                      <div className="space-y-1.5 max-h-48 overflow-y-auto">
                         {radiologies.map(r => (
-                          <label key={r.id} className="flex items-center space-x-2 text-sm cursor-pointer hover:bg-slate-50 p-1 rounded">
+                          <label key={r.id} className="flex items-center space-x-2 text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 p-1.5 rounded-lg text-slate-700 dark:text-slate-200">
                             <input 
                               type="checkbox" 
                               checked={routedRadiologyTenantIds.includes(r.id)}
                               onChange={(e) => {
                                 let nextIds;
-                                if (e.target.checked) {
-                                  nextIds = [...routedRadiologyTenantIds, r.id];
-                                } else {
-                                  nextIds = routedRadiologyTenantIds.filter(id => id !== r.id);
-                                }
+                                if (e.target.checked) nextIds = [...routedRadiologyTenantIds, r.id];
+                                else nextIds = routedRadiologyTenantIds.filter(id => id !== r.id);
                                 setRoutedRadiologyTenantIds(nextIds);
                                 localStorage.setItem('defaultRadiologyTenantIds', JSON.stringify(nextIds));
                               }}
-                              className="rounded border-slate-300"
+                              className="rounded border-slate-300 dark:border-slate-700 accent-emerald-600"
                             />
                             <span>{r.name}</span>
                           </label>
@@ -969,49 +989,47 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
                 )}
               </div>
             </CardHeader>
-            <CardContent className="p-6">
-              <div className="mb-0">
-                <Label className="text-sm font-bold mb-4 block text-slate-800 tracking-wide uppercase">Common Radiology Scans</Label>
-                <div className="flex flex-wrap gap-3">
-                  {commonRadiologyScans.map(testName => {
-                    const isSelected = tests.some(t => t.name === testName);
-                    return (
-                      <label 
-                        key={testName} 
-                        className={`flex items-center space-x-2 text-sm cursor-pointer py-2 px-4 rounded-full border transition-all duration-200 select-none shadow-sm hover:shadow-md
-                          ${isSelected ? 'bg-blue-50 border-blue-500 text-blue-800 ring-1 ring-blue-500' : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300 hover:bg-blue-50/30'}`}
-                      >
-                        <input 
-                          type="checkbox" 
-                          checked={isSelected}
-                          onChange={() => toggleTest(testName)}
-                          className="hidden"
-                        />
-                        <div className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-blue-500 border-blue-500' : 'border-slate-300 bg-white'}`}>
-                          {isSelected && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
-                        </div>
-                        <span className="font-medium">{testName}</span>
-                      </label>
-                    );
-                  })}
-                </div>
+            <CardContent className="p-4 sm:p-6">
+              <Label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2.5 block">Common Imaging Scans</Label>
+              <div className="flex flex-wrap gap-2">
+                {commonRadiologyScans.map(testName => {
+                  const isSelected = tests.some(t => t.name === testName);
+                  return (
+                    <button
+                      key={testName}
+                      type="button"
+                      onClick={() => toggleTest(testName)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all border ${
+                        isSelected 
+                          ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-800 dark:text-emerald-300' 
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-300'
+                      }`}
+                    >
+                      {isSelected ? '✓ ' : '+ '}{testName}
+                    </button>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-0 shadow-lg shadow-slate-200/50 rounded-2xl overflow-hidden transition-all duration-300">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 px-6 py-4">
-              <CardTitle className="flex items-center gap-2 text-lg text-slate-800">
-                <Calendar className="w-5 h-5 text-orange-500" />
-                Follow-up Date
+          {/* Follow-up Date */}
+          <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1121] shadow-sm rounded-2xl overflow-hidden">
+            <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 px-4 sm:px-6 py-3.5">
+              <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-800 dark:text-white">
+                <Calendar className="w-4 h-4 text-emerald-500" />
+                Follow-up Scheduling
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label className="text-slate-600">Follow-up Date</Label>
-                  <Input className="bg-slate-50/50 border-slate-200 focus:border-indigo-400 shadow-inner" type="date" value={followUpDate} onChange={e => setFollowUpDate(e.target.value)} />
-                </div>
+            <CardContent className="p-4 sm:p-6">
+              <div className="max-w-xs space-y-1">
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Next Recommended Visit Date</Label>
+                <Input 
+                  className="bg-slate-50 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 dark:text-white h-9 text-xs rounded-xl" 
+                  type="date" 
+                  value={followUpDate} 
+                  onChange={e => setFollowUpDate(e.target.value)} 
+                />
               </div>
             </CardContent>
           </Card>
@@ -1019,37 +1037,32 @@ export default function ConsultationPage(props: { params: Promise<{ appointmentI
       </Tabs>
 
       {/* Bottom Actions & Signature */}
-      <div className="mt-8 pt-8 border-t border-slate-200 flex flex-col md:flex-row justify-between items-end gap-8">
-        
-        <div className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
-          {saveStatus && (
-            <span className={`text-sm font-semibold px-4 py-2 rounded-lg border ${
-              saveStatus === 'Saving...' ? 'bg-amber-50 text-amber-600 border-amber-200' : 
-              saveStatus === 'Saved' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' :
-              'bg-slate-50 text-slate-600 border-slate-200'
-            }`}>
-              {saveStatus}
-            </span>
-          )}
-          <Button onClick={completeConsultation} className="bg-indigo-600 text-white hover:bg-indigo-700 shadow-md font-bold w-full sm:w-auto h-14 px-10 rounded-xl transition-all duration-300 hover:scale-105 active:scale-95 text-lg">
-            Complete & Generate PDF
+      <div className="mt-4 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col md:flex-row justify-between items-center md:items-end gap-6">
+        <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+          <Button 
+            onClick={completeConsultation} 
+            className="bg-emerald-600 text-white hover:bg-emerald-700 shadow-md font-bold w-full sm:w-auto h-12 px-8 rounded-xl text-sm"
+          >
+            Complete Consultation & Print PDF
           </Button>
-          <Button variant="ghost" onClick={() => router.back()} className="text-slate-500 hover:text-slate-800 hover:bg-slate-100 w-full sm:w-auto h-14 px-6 rounded-xl text-base">
-            Cancel Consultation
+          <Button 
+            variant="ghost" 
+            onClick={() => router.back()} 
+            className="text-slate-500 hover:text-slate-800 dark:hover:text-white w-full sm:w-auto h-12 px-5 rounded-xl text-sm"
+          >
+            Cancel & Return
           </Button>
         </div>
 
-        <div className="border border-indigo-100 p-6 rounded-2xl bg-gradient-to-b from-white to-indigo-50 shadow-lg w-full md:w-80 shrink-0 flex flex-col items-center relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-100 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
+        <div className="border border-slate-200 dark:border-slate-800 p-4 rounded-2xl bg-white dark:bg-[#0b1121] shadow-sm w-full md:w-72 shrink-0 flex flex-col items-center">
           {appointment?.doctor?.signatureUrl ? (
-            <img src={appointment.doctor.signatureUrl} alt="Doctor Signature" className="h-16 object-contain mb-2 relative z-10 filter drop-shadow-sm" />
+            <img src={appointment.doctor.signatureUrl} alt="Doctor Signature" className="h-12 object-contain mb-1.5 filter drop-shadow-sm" />
           ) : (
-            <div className="h-16 flex items-center justify-center text-indigo-300 italic mb-2 relative z-10">No Signature Uploaded</div>
+            <div className="h-12 flex items-center justify-center text-slate-400 text-xs italic mb-1.5">No Signature Uploaded</div>
           )}
-          <h3 className="font-bold text-lg text-slate-800 relative z-10">Dr. {appointment?.doctor?.name}</h3>
-          <p className="text-sm text-indigo-600 font-medium relative z-10">{appointment?.doctor?.specialization}</p>
-          <p className="text-xs text-slate-500 relative z-10 mt-1">{appointment?.doctor?.qualification}</p>
-          <p className="text-xs font-bold text-slate-400 mt-2 bg-white px-3 py-1 rounded-full shadow-sm relative z-10">Reg No: {appointment?.doctor?.registrationNumber || 'N/A'}</p>
+          <h3 className="font-bold text-sm text-slate-800 dark:text-white">Dr. {appointment?.doctor?.name}</h3>
+          <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">{appointment?.doctor?.specialization}</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{appointment?.doctor?.qualification}</p>
         </div>
       </div>
     </div>

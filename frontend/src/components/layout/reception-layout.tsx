@@ -28,7 +28,7 @@ export function ReceptionLayout({ children }: { children: React.ReactNode }) {
   if (loading) return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50 relative">
+    <div className="flex h-dvh overflow-hidden bg-slate-50 relative">
       {/* Mobile Overlay */}
       {sidebarOpen && (
         <div 
@@ -38,19 +38,19 @@ export function ReceptionLayout({ children }: { children: React.ReactNode }) {
       )}
       
       {/* Sidebar Container */}
-      <div className={`fixed inset-y-0 left-0 z-50 transform ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} transition-transform duration-300 md:relative md:translate-x-0`}>
+      <div className={`fixed inset-y-0 left-0 z-50 transform ${sidebarOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none md:pointer-events-auto'} transition-transform duration-300 md:relative md:translate-x-0`}>
         <ReceptionSidebar onClose={() => setSidebarOpen(false)} />
       </div>
 
-      <div className="flex-1 flex flex-col min-w-0 h-screen">
+      <div className="flex-1 flex flex-col min-w-0 h-dvh">
         {/* Mobile Header */}
-        <header className="md:hidden flex items-center justify-between p-4 bg-white border-b border-slate-200 z-30">
-          <span className="font-bold text-xl bg-clip-text text-transparent bg-gradient-to-r from-primary to-violet-600">Doctor SaaS</span>
-          <button onClick={() => setSidebarOpen(true)} className="p-2 -mr-2 text-slate-600 focus:outline-none">
+        <header className="md:hidden flex items-center justify-between gap-2 px-4 py-3 bg-white border-b border-slate-200 z-30 shrink-0">
+          <span className="font-bold text-lg bg-clip-text text-transparent bg-gradient-to-r from-primary to-violet-600 truncate">Arogya Sangam • Desk</span>
+          <button onClick={() => setSidebarOpen(true)} aria-label="Open menu" className="p-2 -mr-2 text-slate-600 focus:outline-none rounded-lg hover:bg-slate-100">
             <Menu className="h-6 w-6" />
           </button>
         </header>
-        <main className="flex-1 overflow-y-auto p-4 md:p-8">{children}</main>
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-6 md:p-8">{children}</main>
       </div>
     </div>
   );
