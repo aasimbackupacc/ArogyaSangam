@@ -66,7 +66,7 @@ export default function DoctorsPage() {
           </div>
         ) : inLocation.length > 0 ? (
           <div className="flex flex-col gap-4">
-            {inLocation.map((d: any) => <EntityCard key={d.id} item={d} />)}
+            {inLocation.map((d: any) => <EntityCard key={d.id} item={d} href={`/doctors/${d.id}/book`} />)}
           </div>
         ) : (
           <div className="bg-white p-5 sm:p-8 rounded-2xl shadow-sm border border-slate-100 text-center text-slate-500 mb-8 max-w-2xl mx-auto">
@@ -80,7 +80,7 @@ export default function DoctorsPage() {
           <div className="mt-16 pt-12 border-t border-slate-200">
             <h2 className="text-2xl font-bold text-slate-800 mb-6 text-center">Other Doctors in our Network</h2>
             <div className="flex flex-col gap-4 opacity-80">
-              {otherLocations.map((d: any) => <EntityCard key={d.id} item={d} />)}
+              {otherLocations.map((d: any) => <EntityCard key={d.id} item={d} href={`/doctors/${d.id}/book`} />)}
             </div>
           </div>
         )}

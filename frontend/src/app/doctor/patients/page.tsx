@@ -23,7 +23,12 @@ import {
   FileText,
   Users,
   ChevronRight,
-  ShieldCheck
+  ShieldCheck,
+  KeyRound,
+  Copy,
+  Activity,
+  Bed,
+  Clock
 } from 'lucide-react';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -86,15 +91,10 @@ export default function DoctorPatientsPage() {
   const [requestingHI, setRequestingHI] = useState(false);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [createdPatientPin, setCreatedPatientPin] = useState<{ name: string; phone: string; pin: string } | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
-    gender: 'MALE',
-    dob: '',
-    bloodGroup: '',
-    city: '',
-    state: '',
-    addressLine1: '',
   });
 
   const fetchPatients = async () => {
@@ -177,29 +177,37 @@ export default function DoctorPatientsPage() {
     setSubmitting(true);
     try {
       const token = localStorage.getItem('token');
+      const payload = {
+        name: formData.name.trim(),
+        phone: formData.phone.trim(),
+      };
       const res = await fetch('/api/doctor/patients', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
 
       if (res.ok) {
         const created = await res.json();
-        toast.success(`Patient ${created.name || formData.name} added to registry.`);
-        setAddDialogOpen(false);
+        const generatedPin = created?.user?.loginPin || created?.pin || '';
+        const pinText = generatedPin ? ` Login PIN: ${generatedPin}` : '';
+        toast.success(`Patient ${created.name || payload.name} added to registry.${pinText}`);
         setFormData({
           name: '',
           phone: '',
-          gender: 'MALE',
-          dob: '',
-          bloodGroup: '',
-          city: '',
-          state: '',
-          addressLine1: '',
         });
+        if (generatedPin) {
+          setCreatedPatientPin({
+            name: created.name || payload.name,
+            phone: created.phone || payload.phone,
+            pin: generatedPin,
+          });
+        } else {
+          setAddDialogOpen(false);
+        }
         fetchPatients();
       } else {
         const err = await res.json().catch(() => ({}));
@@ -211,6 +219,7 @@ export default function DoctorPatientsPage() {
       setSubmitting(false);
     }
   };
+
 
   const filtered = patients.filter((p: any) =>
     p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.phone.includes(searchQuery)
@@ -272,9 +281,10 @@ export default function DoctorPatientsPage() {
           filtered.map((p: any) => (
             <div 
               key={p.id}
-              className="bg-white dark:bg-[#0b1121] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm hover:border-emerald-500/40 transition-all flex flex-col gap-3"
+              onClick={() => setSelected(p)}
+              className="bg-white dark:bg-[#0b1121] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm hover:border-emerald-500/40 transition-all flex flex-col gap-3 cursor-pointer"
             >
-              <div className="flex items-center justify-between gap-3" onClick={() => setSelected(p)}>
+              <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <Avatar p={p} cls="h-11 w-11 text-sm" />
                   <div className="min-w-0">
@@ -307,7 +317,10 @@ export default function DoctorPatientsPage() {
               </div>
 
               <Button
-                onClick={() => handleConsult(p.id)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleConsult(p.id);
+                }}
                 disabled={consultingId === p.id}
                 className="w-full h-10 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 mt-1 shadow-sm shadow-emerald-600/20"
               >
@@ -357,12 +370,13 @@ export default function DoctorPatientsPage() {
                     filtered.map((p: any) => (
                       <TableRow
                         key={p.id}
-                        className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors border-b border-slate-100 dark:border-slate-800/60 last:border-0"
+                        onClick={() => setSelected(p)}
+                        className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors border-b border-slate-100 dark:border-slate-800/60 last:border-0 cursor-pointer"
                       >
-                        <TableCell className="pl-6 py-3.5 cursor-pointer" onClick={() => setSelected(p)}>
+                        <TableCell className="pl-6 py-3.5">
                           <Avatar p={p} cls="h-10 w-10 text-xs" />
                         </TableCell>
-                        <TableCell className="cursor-pointer" onClick={() => setSelected(p)}>
+                        <TableCell>
                           <p className="font-bold text-slate-900 dark:text-white hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors text-sm">
                             {p.name}
                           </p>
@@ -392,7 +406,7 @@ export default function DoctorPatientsPage() {
                         <TableCell className="max-w-[180px] truncate text-slate-500 dark:text-slate-400 text-sm">
                           {buildShortAddress(p)}
                         </TableCell>
-                        <TableCell className="text-right pr-6">
+                        <TableCell className="text-right pr-6" onClick={(e) => e.stopPropagation()}>
                           <Button
                             onClick={() => handleConsult(p.id)}
                             disabled={consultingId === p.id}
@@ -417,140 +431,118 @@ export default function DoctorPatientsPage() {
       </div>
 
       {/* ── Add Patient Modal ── */}
-      <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+      <Dialog
+        open={addDialogOpen}
+        onOpenChange={(open) => {
+          setAddDialogOpen(open);
+          if (!open) {
+            setCreatedPatientPin(null);
+            setFormData({ name: '', phone: '' });
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-md rounded-2xl bg-white dark:bg-[#0b1121] border-slate-200 dark:border-slate-800 max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <UserPlus className="w-5 h-5 text-emerald-600" />
-              Add New Patient
+              {createdPatientPin ? 'Patient Registered' : 'Add New Patient'}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
-              Register a patient into the clinic registry so you can start consultations right away.
+              {createdPatientPin
+                ? 'Patient can use this mobile number and 4-digit PIN to log in anytime.'
+                : 'Enter only patient name and mobile number. A unique 4-digit login PIN will be generated automatically.'}
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleCreatePatient} className="space-y-4 text-xs">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Full Name *</Label>
-              <Input
-                required
-                placeholder="e.g. Ramesh Kumar"
-                value={formData.name}
-                onChange={e => setFormData({ ...formData, name: e.target.value })}
-                className="h-10 rounded-xl bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Phone Number *</Label>
-              <Input
-                type="tel"
-                required
-                placeholder="10-digit mobile number"
-                value={formData.phone}
-                onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                className="h-10 rounded-xl bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Gender</Label>
-                <select
-                  value={formData.gender}
-                  onChange={e => setFormData({ ...formData, gender: e.target.value })}
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white"
-                >
-                  <option value="MALE">Male</option>
-                  <option value="FEMALE">Female</option>
-                  <option value="OTHER">Other</option>
-                </select>
+          {createdPatientPin ? (
+            <div className="space-y-4 pt-1">
+              <div className="bg-emerald-50/90 dark:bg-emerald-950/40 rounded-2xl p-4 border border-emerald-200 dark:border-emerald-800/70 text-center space-y-2">
+                <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
+                  Generated 4-Digit Login PIN
+                </p>
+                <div className="text-3xl font-black font-mono tracking-[0.35em] text-slate-900 dark:text-white">
+                  {createdPatientPin.pin}
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  {createdPatientPin.name} • {createdPatientPin.phone}
+                </p>
               </div>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Blood Group</Label>
-                <select
-                  value={formData.bloodGroup}
-                  onChange={e => setFormData({ ...formData, bloodGroup: e.target.value })}
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white"
+              <DialogFooter className="gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(createdPatientPin.pin);
+                    toast.success('Patient PIN copied!');
+                  }}
+                  className="rounded-xl border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 text-xs font-semibold h-9"
                 >
-                  <option value="">Select (Optional)</option>
-                  <option value="A+">A+</option>
-                  <option value="A-">A-</option>
-                  <option value="B+">B+</option>
-                  <option value="B-">B-</option>
-                  <option value="AB+">AB+</option>
-                  <option value="AB-">AB-</option>
-                  <option value="O+">O+</option>
-                  <option value="O-">O-</option>
-                </select>
-              </div>
+                  <Copy className="w-3.5 h-3.5 mr-1" /> Copy PIN
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setCreatedPatientPin(null);
+                    setAddDialogOpen(false);
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl px-5 h-9"
+                >
+                  Done
+                </Button>
+              </DialogFooter>
             </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Date of Birth</Label>
-              <Input
-                type="date"
-                value={formData.dob}
-                onChange={e => setFormData({ ...formData, dob: e.target.value })}
-                className="h-10 rounded-xl bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ) : (
+            <form onSubmit={handleCreatePatient} className="space-y-4 text-xs">
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">City</Label>
+                <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Full Name *</Label>
                 <Input
-                  placeholder="Pune"
-                  value={formData.city}
-                  onChange={e => setFormData({ ...formData, city: e.target.value })}
+                  required
+                  placeholder="e.g. Ramesh Kumar"
+                  value={formData.name}
+                  onChange={e => setFormData({ ...formData, name: e.target.value })}
                   className="h-10 rounded-xl bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800"
                 />
               </div>
+
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">State</Label>
+                <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Phone Number *</Label>
                 <Input
-                  placeholder="Maharashtra"
-                  value={formData.state}
-                  onChange={e => setFormData({ ...formData, state: e.target.value })}
+                  type="tel"
+                  required
+                  placeholder="10-digit mobile number"
+                  value={formData.phone}
+                  onChange={e => setFormData({ ...formData, phone: e.target.value })}
                   className="h-10 rounded-xl bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800"
                 />
               </div>
-            </div>
 
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Address</Label>
-              <Input
-                placeholder="Street / Area (Optional)"
-                value={formData.addressLine1}
-                onChange={e => setFormData({ ...formData, addressLine1: e.target.value })}
-                className="h-10 rounded-xl bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800"
-              />
-            </div>
-
-            <DialogFooter className="gap-2 pt-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setAddDialogOpen(false)}
-                disabled={submitting}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={submitting}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl px-4 h-9 flex items-center gap-2"
-              >
-                {submitting ? (
-                  <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Saving…</>
-                ) : (
-                  <><UserPlus className="w-3.5 h-3.5" /> Add Patient</>
-                )}
-              </Button>
-            </DialogFooter>
-          </form>
+              <DialogFooter className="gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setAddDialogOpen(false)}
+                  disabled={submitting}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={submitting}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl px-4 h-9 flex items-center gap-2"
+                >
+                  {submitting ? (
+                    <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Saving…</>
+                  ) : (
+                    <><UserPlus className="w-3.5 h-3.5" /> Add Patient</>
+                  )}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
 
@@ -559,7 +551,7 @@ export default function DoctorPatientsPage() {
         {selected && (
           <DialogContent
             showCloseButton={false}
-            className="sm:max-w-[460px] p-0 gap-0 overflow-hidden max-h-[90dvh] overflow-y-auto rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl bg-white dark:bg-[#0b1121]"
+            className="sm:max-w-[560px] p-0 gap-0 overflow-hidden max-h-[90dvh] overflow-y-auto rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl bg-white dark:bg-[#0b1121]"
           >
             {/* Top Emerald Header */}
             <div className="relative bg-gradient-to-br from-[#064e3b] via-[#047857] to-[#059669] px-6 pt-6 pb-10 text-white">
@@ -574,7 +566,7 @@ export default function DoctorPatientsPage() {
                 <Avatar p={selected} cls="h-16 w-16 text-lg shrink-0" />
                 <div className="min-w-0">
                   <h2 className="text-lg font-bold leading-snug truncate">{selected.name}</h2>
-                  <p className="text-emerald-100 text-xs sm:text-sm mt-0.5">{selected.phone}</p>
+                  <p className="text-emerald-100 text-xs sm:text-sm mt-0.5">{selected.phone} • UID #{selected.id.slice(0, 8)}</p>
                   <div className="flex items-center gap-2 mt-2 flex-wrap">
                     {selected.gender && (
                       <span className="bg-white/20 text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full capitalize">
@@ -586,36 +578,117 @@ export default function DoctorPatientsPage() {
                         {formatBloodGroup(selected.bloodGroup)}
                       </span>
                     )}
+                    {selected.abhaNumber && (
+                      <span className="bg-white/20 text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                        <ShieldCheck className="w-3 h-3" /> ABHA Linked
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#0b1121] rounded-t-3xl -mt-5 px-4 sm:px-6 pt-5 pb-6 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="bg-slate-50 dark:bg-slate-900/80 rounded-2xl p-3.5 border border-slate-100 dark:border-slate-800">
-                  <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wide mb-1 flex items-center gap-1.5">
-                    <CalendarDays className="h-3.5 w-3.5 text-emerald-500" /> Date of Birth
-                  </p>
-                  <p className="text-slate-800 dark:text-white font-bold text-sm">{formatDob(selected.dob)}</p>
+            <div className="bg-white dark:bg-[#0b1121] rounded-t-3xl -mt-5 px-4 sm:px-6 pt-5 pb-6 space-y-3.5">
+              {/* Patient Login PIN Card */}
+              <div className="bg-emerald-50/80 dark:bg-emerald-950/40 rounded-2xl p-4 border border-emerald-200 dark:border-emerald-800/80 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                    <KeyRound className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wide">
+                      Patient Login PIN
+                    </p>
+                    {selected.user?.loginPin ? (
+                      <p className="text-slate-900 dark:text-white font-black text-xl font-mono tracking-[0.25em] mt-0.5">
+                        {selected.user.loginPin}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Not available (only patient can set/reset PIN)
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <div className="bg-slate-50 dark:bg-slate-900/80 rounded-2xl p-3.5 border border-slate-100 dark:border-slate-800">
-                  <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wide mb-1 flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5 text-emerald-500" /> Age
+
+                {selected.user?.loginPin ? (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(selected.user.loginPin);
+                        toast.success('Patient PIN copied!');
+                      }}
+                      className="h-8 rounded-xl border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 bg-white dark:bg-slate-900 text-xs font-semibold"
+                    >
+                      <Copy className="w-3.5 h-3.5 mr-1" /> Copy PIN
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Demographics & Contact Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div className="bg-slate-50 dark:bg-slate-900/80 rounded-2xl p-3 border border-slate-100 dark:border-slate-800">
+                  <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide mb-1 flex items-center gap-1">
+                    <CalendarDays className="h-3 w-3 text-emerald-500" /> Date of Birth
                   </p>
-                  <p className="text-slate-800 dark:text-white font-bold text-sm">{calcAge(selected.dob)}</p>
+                  <p className="text-slate-800 dark:text-white font-bold text-xs">{formatDob(selected.dob)}</p>
+                </div>
+                <div className="bg-slate-50 dark:bg-slate-900/80 rounded-2xl p-3 border border-slate-100 dark:border-slate-800">
+                  <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide mb-1 flex items-center gap-1">
+                    <User className="h-3 w-3 text-emerald-500" /> Age / Gender
+                  </p>
+                  <p className="text-slate-800 dark:text-white font-bold text-xs capitalize">
+                    {calcAge(selected.dob)} • {selected.gender?.toLowerCase() || '-'}
+                  </p>
+                </div>
+                <div className="bg-slate-50 dark:bg-slate-900/80 rounded-2xl p-3 border border-slate-100 dark:border-slate-800 col-span-2 sm:col-span-1">
+                  <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide mb-1 flex items-center gap-1">
+                    <Droplets className="h-3 w-3 text-rose-500" /> Blood Group
+                  </p>
+                  <p className="text-slate-800 dark:text-white font-bold text-xs">{formatBloodGroup(selected.bloodGroup)}</p>
                 </div>
               </div>
 
-              <div className="bg-slate-50 dark:bg-slate-900/80 rounded-2xl p-3.5 border border-slate-100 dark:border-slate-800 flex items-center gap-3">
-                <div className="h-9 w-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center shrink-0">
-                  <Phone className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="bg-slate-50 dark:bg-slate-900/80 rounded-2xl p-3.5 border border-slate-100 dark:border-slate-800 flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center shrink-0">
+                    <Phone className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">Mobile (Login ID)</p>
+                    <p className="text-slate-800 dark:text-white font-bold text-sm mt-0.5">{selected.phone}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wide">Phone Number</p>
-                  <p className="text-slate-800 dark:text-white font-bold text-sm mt-0.5">{selected.phone}</p>
+                <div className="bg-slate-50 dark:bg-slate-900/80 rounded-2xl p-3.5 border border-slate-100 dark:border-slate-800 flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center shrink-0">
+                    <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">Registered On</p>
+                    <p className="text-slate-800 dark:text-white font-bold text-sm mt-0.5">{formatDob(selected.createdAt)}</p>
+                  </div>
                 </div>
               </div>
+
+              {selected.abhaNumber && (
+                <div className="bg-slate-50 dark:bg-slate-900/80 rounded-2xl p-3.5 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center shrink-0">
+                      <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">ABHA ID / Address</p>
+                      <p className="text-slate-800 dark:text-white font-bold text-xs mt-0.5">
+                        {selected.abhaNumber}{selected.abhaAddress ? ` • ${selected.abhaAddress}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {buildAddress(selected) && (
                 <div className="bg-slate-50 dark:bg-slate-900/80 rounded-2xl p-3.5 border border-slate-100 dark:border-slate-800 flex items-start gap-3">
@@ -623,8 +696,82 @@ export default function DoctorPatientsPage() {
                     <MapPin className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wide">Registered Address</p>
+                    <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">Registered Address</p>
                     <p className="text-slate-800 dark:text-white font-medium text-xs sm:text-sm mt-0.5 leading-relaxed">{buildAddress(selected)}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Clinical Activity Summary */}
+              {selected._count && (
+                <div className="grid grid-cols-4 gap-2">
+                  <div className="bg-slate-50 dark:bg-slate-900/80 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800 text-center">
+                    <p className="text-base font-extrabold text-slate-900 dark:text-white">{selected._count.appointments ?? 0}</p>
+                    <p className="text-[10px] text-slate-400 font-semibold">Appts</p>
+                  </div>
+                  <div className="bg-slate-50 dark:bg-slate-900/80 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800 text-center">
+                    <p className="text-base font-extrabold text-slate-900 dark:text-white">{selected._count.opdVisits ?? 0}</p>
+                    <p className="text-[10px] text-slate-400 font-semibold">OPD</p>
+                  </div>
+                  <div className="bg-slate-50 dark:bg-slate-900/80 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800 text-center">
+                    <p className="text-base font-extrabold text-slate-900 dark:text-white">{selected._count.prescriptions ?? 0}</p>
+                    <p className="text-[10px] text-slate-400 font-semibold">Rx</p>
+                  </div>
+                  <div className="bg-slate-50 dark:bg-slate-900/80 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800 text-center">
+                    <p className="text-base font-extrabold text-slate-900 dark:text-white">{selected._count.bedAllocations ?? 0}</p>
+                    <p className="text-[10px] text-slate-400 font-semibold">IPD</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Active IPD Bed if admitted */}
+              {selected.bedAllocations?.length > 0 && (
+                <div className="bg-slate-50 dark:bg-slate-900/80 rounded-2xl p-3.5 border border-slate-100 dark:border-slate-800 space-y-1.5">
+                  <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide flex items-center gap-1.5">
+                    <Bed className="h-3.5 w-3.5 text-emerald-500" /> Ward / IPD History
+                  </p>
+                  {selected.bedAllocations.slice(0, 2).map((alloc: any) => (
+                    <div key={alloc.id} className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-700 dark:text-slate-200">
+                        {alloc.bed?.room?.name || 'Ward'} • Bed {alloc.bed?.bedNumber || '-'}
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400">
+                        {alloc.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Recent Appointments & Prescriptions */}
+              {selected.appointments?.length > 0 && (
+                <div className="bg-slate-50 dark:bg-slate-900/80 rounded-2xl p-3.5 border border-slate-100 dark:border-slate-800 space-y-2">
+                  <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide flex items-center gap-1.5">
+                    <Activity className="h-3.5 w-3.5 text-emerald-500" /> Recent Visits & Prescriptions
+                  </p>
+                  <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                    {selected.appointments.map((apt: any) => (
+                      <div key={apt.id} className="bg-white dark:bg-slate-950 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800 text-xs space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-slate-800 dark:text-white">
+                            {formatDob(apt.date)} {apt.timeSlot ? `• ${apt.timeSlot}` : ''}
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                            {apt.status}
+                          </span>
+                        </div>
+                        {apt.reason && (
+                          <p className="text-slate-500 dark:text-slate-400 truncate">Reason: {apt.reason}</p>
+                        )}
+                        {apt.prescription && (
+                          <p className="text-emerald-600 dark:text-emerald-400 font-medium">
+                            Rx #{apt.prescription.prescriptionNumber || apt.prescription.id.slice(0, 6)}
+                            {apt.prescription.diagnosisNotes ? ` — ${apt.prescription.diagnosisNotes}` : ''}
+                            {apt.prescription.medicines?.length ? ` (${apt.prescription.medicines.length} meds)` : ''}
+                          </p>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}

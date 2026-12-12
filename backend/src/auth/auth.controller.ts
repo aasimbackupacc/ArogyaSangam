@@ -42,8 +42,8 @@ export class AuthController {
   async registerPatient(@Body() body: {
     name: string;
     phone: string;
-    dob: string;
-    gender: string;
+    dob?: string;
+    gender?: string;
   }) {
     return this.authService.registerPatient(body);
   }

@@ -321,11 +321,13 @@ export default function ManageDoctorsPage() {
                       </div>
                     </div>
                     <Badge className={`text-[10px] uppercase font-bold tracking-wide shrink-0 ${
-                      isActive 
-                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border-none'
-                        : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 border-none'
+                      doc.user?.approvalStatus === 'PENDING'
+                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border-none'
+                        : isActive 
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border-none'
+                          : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 border-none'
                     }`}>
-                      {isActive ? 'Active' : 'Inactive'}
+                      {doc.user?.approvalStatus === 'PENDING' ? 'Pending Approval' : isActive ? 'Active' : 'Inactive'}
                     </Badge>
                   </div>
 
@@ -357,7 +359,7 @@ export default function ManageDoctorsPage() {
                           : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
                       }`}
                     >
-                      {isActive ? 'Deactivate' : 'Activate'}
+                      {doc.user?.approvalStatus === 'PENDING' ? 'Approve' : isActive ? 'Deactivate' : 'Activate'}
                     </Button>
                   </div>
                 </Card>
@@ -408,11 +410,13 @@ export default function ManageDoctorsPage() {
                         </TableCell>
                         <TableCell>
                           <Badge className={`text-[10px] uppercase font-bold tracking-wide ${
-                            isActive 
-                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border-none'
-                              : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 border-none'
+                            doc.user?.approvalStatus === 'PENDING'
+                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border-none'
+                              : isActive 
+                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border-none'
+                                : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 border-none'
                           }`}>
-                            {isActive ? 'Active' : 'Inactive'}
+                            {doc.user?.approvalStatus === 'PENDING' ? 'Pending Approval' : isActive ? 'Active' : 'Inactive'}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
@@ -426,7 +430,7 @@ export default function ManageDoctorsPage() {
                                 : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
                             }`}
                           >
-                            {isActive ? 'Deactivate' : 'Activate'}
+                            {doc.user?.approvalStatus === 'PENDING' ? 'Approve' : isActive ? 'Deactivate' : 'Activate'}
                           </Button>
                         </TableCell>
                       </TableRow>

@@ -142,7 +142,7 @@ export default function UsersPage() {
     }
   };
 
-  const pendingCount = users.filter(u => u.approvalStatus === 'PENDING').length;
+  const pendingCount = users.filter(u => u.approvalStatus === 'PENDING' && u.role === 'ADMIN').length;
   const activeCount = users.filter(u => u.approvalStatus === 'APPROVED' && u.isActive).length;
   const suspendedCount = users.filter(u => !u.isActive || u.approvalStatus === 'REJECTED').length;
 
@@ -155,7 +155,7 @@ export default function UsersPage() {
 
     if (!matchesSearch) return false;
 
-    if (filterTab === 'pending') return u.approvalStatus === 'PENDING';
+    if (filterTab === 'pending') return u.approvalStatus === 'PENDING' && u.role === 'ADMIN';
     if (filterTab === 'active') return u.approvalStatus === 'APPROVED' && u.isActive;
     if (filterTab === 'suspended') return !u.isActive || u.approvalStatus === 'REJECTED';
     return true;
@@ -331,7 +331,7 @@ export default function UsersPage() {
                       {new Date(user.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                     </td>
                     <td className="px-4 sm:px-6 py-4 text-right pr-6 whitespace-nowrap">
-                      {user.approvalStatus === 'PENDING' ? (
+                      {user.approvalStatus === 'PENDING' && user.role === 'ADMIN' ? (
                         <div className="flex items-center justify-end gap-2">
                           <Button 
                             size="sm" 

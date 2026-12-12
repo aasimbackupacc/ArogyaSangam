@@ -31,7 +31,8 @@ import {
   Loader2,
   Stethoscope,
   Receipt,
-  Eye
+  Eye,
+  XCircle
 } from 'lucide-react';
 import { AbhaVerificationModal } from '@/components/abdm/AbhaVerificationModal';
 
@@ -67,6 +68,29 @@ export default function PatientDashboard() {
 
   // Tabs State
   const [activeTab, setActiveTab] = useState<'upcoming' | 'history'>('upcoming');
+  const [cancellingAptId, setCancellingAptId] = useState<string | null>(null);
+
+  const handleCancelAppointment = async (aptId: string) => {
+    setCancellingAptId(aptId);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/patient/appointments/${aptId}/cancel`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        toast.success('Appointment cancelled successfully.');
+        fetchData();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.message || 'Failed to cancel appointment');
+      }
+    } catch {
+      toast.error('Network error while cancelling appointment');
+    } finally {
+      setCancellingAptId(null);
+    }
+  };
 
   const fetchData = async () => {
     try {
@@ -236,12 +260,13 @@ export default function PatientDashboard() {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <Button
-            onClick={() => setIsBookOpen(true)}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-10 px-4 rounded-xl shadow-sm shadow-emerald-600/20 flex items-center gap-1.5"
-          >
-            <Plus className="w-4 h-4" /> Book Appointment
-          </Button>
+          <Link href="/patient/book">
+            <Button
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-10 px-4 rounded-xl shadow-sm shadow-emerald-600/20 flex items-center gap-1.5"
+            >
+              <Plus className="w-4 h-4" /> Book Appointment
+            </Button>
+          </Link>
 
           {!profile?.abhaNumber && (
             <Button
@@ -507,12 +532,13 @@ export default function PatientDashboard() {
                   </p>
                   <p className="text-xs mt-1">Book a consultation with verified hospital specialists</p>
                   {activeTab === 'upcoming' && (
-                    <Button
-                      onClick={() => setIsBookOpen(true)}
-                      className="mt-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl h-9 px-4"
-                    >
-                      <Plus className="w-3.5 h-3.5 mr-1" /> Book Your Next Visit
-                    </Button>
+                    <Link href="/patient/book">
+                      <Button
+                        className="mt-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl h-9 px-4"
+                      >
+                        <Plus className="w-3.5 h-3.5 mr-1" /> Book Your Next Visit
+                      </Button>
+                    </Link>
                   )}
                 </div>
               ) : (
@@ -562,6 +588,22 @@ export default function PatientDashboard() {
                         }`}>
                           {apt.status}
                         </span>
+
+                        {activeTab === 'upcoming' && apt.status !== 'CANCELLED' && apt.status !== 'COMPLETED' && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={cancellingAptId === apt.id}
+                            onClick={() => handleCancelAppointment(apt.id)}
+                            className="h-8 text-xs rounded-xl border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-semibold"
+                          >
+                            {cancellingAptId === apt.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <><XCircle className="w-3.5 h-3.5 mr-1" /> Cancel</>
+                            )}
+                          </Button>
+                        )}
 
                         {apt.status === 'COMPLETED' && apt.prescription && (
                           <Button 

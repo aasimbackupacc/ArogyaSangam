@@ -37,10 +37,23 @@ export default function BookAppointmentPage() {
   const [slots, setSlots] = useState<{time: string, isBooked: boolean}[]>([]);
   const [fetchingSlots, setFetchingSlots] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  const pendingSlotRef = useRef<string | null>(null);
   
   const [booking, setBooking] = useState(false);
 
   useEffect(() => {
+    try {
+      const saved = localStorage.getItem('pendingBooking');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.doctorId === doctorId) {
+          if (parsed.date) setDate(parsed.date);
+          if (parsed.timeSlot) pendingSlotRef.current = parsed.timeSlot;
+        }
+      }
+    } catch {
+      // Ignore invalid pendingBooking JSON
+    }
     fetchDoctor();
     generateDates();
   }, [doctorId]);
@@ -116,7 +129,17 @@ export default function BookAppointmentPage() {
       const res = await fetch(`/api/search/doctor/${doctorId}/slots?date=${selectedDate}`);
       if (res.ok) {
         const data = await res.json();
-        setSlots(data.slots || []);
+        const loadedSlots = data.slots || [];
+        setSlots(loadedSlots);
+        if (pendingSlotRef.current) {
+          const match = loadedSlots.find(
+            (s: { time: string; isBooked: boolean }) => s.time === pendingSlotRef.current && !s.isBooked
+          );
+          if (match) {
+            setSelectedSlot(match.time);
+          }
+          pendingSlotRef.current = null;
+        }
       } else {
         setSlots([]);
       }
@@ -127,6 +150,19 @@ export default function BookAppointmentPage() {
     }
   };
 
+  const redirectToPatientSignup = (message: string) => {
+    try {
+      localStorage.setItem(
+        'pendingBooking',
+        JSON.stringify({ doctorId, date, timeSlot: selectedSlot })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+    toast.info(message);
+    router.push(`/register?role=PATIENT&redirect=${encodeURIComponent(`/doctors/${doctorId}/book`)}`);
+  };
+
   const handleBook = async () => {
     if (!selectedSlot) return toast.error('Please select a time slot');
 
@@ -134,14 +170,20 @@ export default function BookAppointmentPage() {
     const userStr = localStorage.getItem('user');
 
     if (!token || !userStr) {
-      toast.error('Please login as a patient to book an appointment');
-      router.push('/login');
+      redirectToPatientSignup('Please sign up as a patient to book your appointment.');
       return;
     }
 
-    const user = JSON.parse(userStr);
-    if (user.role !== 'PATIENT') {
-      toast.error('Only patient accounts can book appointments. Please log in as a patient.');
+    let user: any = null;
+    try {
+      user = JSON.parse(userStr);
+    } catch {
+      redirectToPatientSignup('Please sign up as a patient to book your appointment.');
+      return;
+    }
+
+    if (user?.role !== 'PATIENT') {
+      redirectToPatientSignup('Only patient accounts can book appointments. Redirecting to patient signup...');
       return;
     }
 
@@ -162,6 +204,7 @@ export default function BookAppointmentPage() {
       });
 
       if (res.ok) {
+        localStorage.removeItem('pendingBooking');
         toast.success('Appointment booked successfully!');
         router.push('/patient'); // Redirect to patient dashboard
       } else {

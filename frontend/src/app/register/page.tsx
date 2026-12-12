@@ -1,18 +1,34 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { ArrowLeft, Clock, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Clock, CheckCircle2, Copy, KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export default function RegisterPage() {
+function RegisterContent() {
   const router = useRouter();
-  const [mainCategory, setMainCategory] = useState<'ADMIN' | 'PATIENT'>('ADMIN');
-  const [role, setRole] = useState('HOSPITAL');
+  const searchParams = useSearchParams();
+  const initialRoleParam = searchParams.get('role')?.toUpperCase();
+  const redirectParam = searchParams.get('redirect');
+  const safeRedirect = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') ? redirectParam : '';
+  const loginHref = safeRedirect ? `/login?redirect=${encodeURIComponent(safeRedirect)}` : '/login';
+
+  const [mainCategory, setMainCategory] = useState<'ADMIN' | 'PATIENT'>(
+    initialRoleParam === 'PATIENT' ? 'PATIENT' : 'ADMIN'
+  );
+  const [role, setRole] = useState(initialRoleParam === 'PATIENT' ? 'PATIENT' : 'HOSPITAL');
+
+  useEffect(() => {
+    if (initialRoleParam === 'PATIENT') {
+      setMainCategory('PATIENT');
+      setRole('PATIENT');
+    }
+  }, [initialRoleParam]);
   const [loading, setLoading] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
+  const [generatedPatientPin, setGeneratedPatientPin] = useState<{ pin: string; phone: string; name: string } | null>(null);
   const [hospitals, setHospitals] = useState<{id: string, name: string}[]>([]);
 
   // Form states
@@ -21,7 +37,7 @@ export default function RegisterPage() {
   });
 
   const [patientData, setPatientData] = useState({
-    tenantId: '', name: '', phone: '', dob: '', gender: 'MALE',
+    name: '', phone: '',
   });
 
   const [pharmacyData, setPharmacyData] = useState({
@@ -112,10 +128,32 @@ export default function RegisterPage() {
       }
 
       if (response.ok) {
-        toast.success(data.message || 'Registration submitted! Awaiting Super Admin approval.');
+        if (role === 'PATIENT' && data.pin) {
+          setGeneratedPatientPin({
+            pin: data.pin,
+            phone: data.phone || patientData.phone,
+            name: data.name || patientData.name,
+          });
+          toast.success('Account created! Please save your 4-digit login PIN.');
+        } else {
+          toast.success(data.message || 'Registration submitted! Awaiting Super Admin approval.');
+        }
         setSubmittedSuccess(true);
       } else {
-        toast.error(data.message || 'Registration failed');
+        const errMsg = data?.message || 'Registration failed';
+        const alreadyExists =
+          response.status === 409 ||
+          /already\s+(exists|registered)/i.test(errMsg);
+        toast.error(errMsg);
+        if (role === 'PATIENT' && alreadyExists) {
+          const params = new URLSearchParams();
+          if (safeRedirect) params.set('redirect', safeRedirect);
+          if (patientData.phone.trim()) params.set('phone', patientData.phone.trim());
+          params.set('existing', '1');
+          setTimeout(() => {
+            router.push(`/login?${params.toString()}`);
+          }, 1200);
+        }
       }
     } catch (error: any) {
       console.error('Registration error:', error);
@@ -124,6 +162,77 @@ export default function RegisterPage() {
       setLoading(false);
     }
   };
+
+  if (submittedSuccess && generatedPatientPin) {
+    return (
+      <div 
+        className="flex items-center justify-center min-h-screen p-4 py-12 relative bg-cover bg-center bg-no-repeat"
+        style={{
+          backgroundImage: 'url("/signup_background.png")',
+        }}
+      >
+        <div className="absolute inset-0 bg-black/30 backdrop-blur-sm pointer-events-none"></div>
+
+        <div className="w-full max-w-md bg-white/95 backdrop-blur-md shadow-2xl rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-10 text-center relative z-10 border border-emerald-100">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-emerald-100/90 text-emerald-600 flex items-center justify-center mx-auto mb-5 sm:mb-6 shadow-xl shadow-emerald-600/20">
+            <CheckCircle2 className="w-8 h-8 sm:w-10 sm:h-10" />
+          </div>
+
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100/90 border border-emerald-200 text-emerald-800 text-[11px] sm:text-xs font-bold uppercase tracking-wider mb-4">
+            <KeyRound className="w-3.5 h-3.5" />
+            Your 4-Digit Login PIN
+          </div>
+
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-2 tracking-tight">
+            Welcome, {generatedPatientPin.name}!
+          </h2>
+
+          <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-5 font-medium">
+            Your patient account is ready. Use your mobile number and this generated 4-digit PIN to log in.
+          </p>
+
+          <div className="bg-emerald-50/90 rounded-2xl p-5 border border-emerald-200 mb-6 space-y-3">
+            <div className="text-xs text-slate-600 flex items-center justify-between">
+              <span>Mobile Number (Login ID):</span>
+              <span className="font-bold text-slate-900">{generatedPatientPin.phone}</span>
+            </div>
+            <div className="pt-2 border-t border-emerald-200/80">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 mb-1.5">
+                Generated 4-Digit PIN
+              </p>
+              <div className="flex items-center justify-center gap-3">
+                <span className="text-4xl font-black tracking-[0.35em] text-emerald-700 font-mono pl-3">
+                  {generatedPatientPin.pin}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(generatedPatientPin.pin);
+                    toast.success('4-digit PIN copied!');
+                  }}
+                  className="p-2 rounded-xl bg-white hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors"
+                  title="Copy PIN"
+                >
+                  <Copy className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-slate-500 mb-6 font-medium">
+            Please save or note down this 4-digit PIN before continuing to login.
+          </p>
+
+          <Button
+            onClick={() => router.push(loginHref)}
+            className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/30 transition-all"
+          >
+            Go to Login
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (submittedSuccess) {
     return (
@@ -175,7 +284,7 @@ export default function RegisterPage() {
           </p>
 
           <Button
-            onClick={() => router.push('/login')}
+            onClick={() => router.push(loginHref)}
             className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/30 transition-all"
           >
             Go to Login
@@ -300,28 +409,18 @@ export default function RegisterPage() {
                 Patient Details
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-slate-700">Full Name</label>
-                  <input type="text" name="name" required value={patientData.name} onChange={handlePatientChange} className="w-full px-4 h-11 bg-white/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all shadow-sm" placeholder="John Doe" />
+                  <input type="text" name="name" required value={patientData.name} onChange={handlePatientChange} className="w-full px-4 h-11 bg-white/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all shadow-sm" placeholder="Enter your full name" />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-slate-700">Phone Number (Login ID)</label>
+                  <label className="text-sm font-semibold text-slate-700">Mobile Number (Login ID)</label>
                   <input type="tel" name="phone" required value={patientData.phone} onChange={handlePatientChange} className="w-full px-4 h-11 bg-white/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all shadow-sm" placeholder="9876543210" />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-slate-700">Date of Birth</label>
-                  <input type="date" name="dob" required value={patientData.dob} onChange={handlePatientChange} className="w-full px-4 h-11 bg-white/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all shadow-sm" />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-slate-700">Gender</label>
-                  <select name="gender" required value={patientData.gender} onChange={handlePatientChange} className="w-full px-4 h-11 bg-white/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all shadow-sm">
-                    <option value="MALE">Male</option>
-                    <option value="FEMALE">Female</option>
-                    <option value="OTHER">Other</option>
-                  </select>
-                </div>
               </div>
+              <p className="text-xs text-slate-500 font-medium">
+                A unique 4-digit login PIN will be generated for your account automatically after signup.
+              </p>
             </div>
           )}
 
@@ -429,7 +528,7 @@ export default function RegisterPage() {
             <div className="mt-6 text-center">
               <p className="text-slate-500 text-sm font-medium">
                 Already registered?{' '}
-                <Link href="/login" className="text-primary hover:text-indigo-700 transition-colors">
+                <Link href={loginHref} className="text-primary hover:text-indigo-700 transition-colors">
                   Log in here
                 </Link>
               </p>
@@ -438,5 +537,13 @@ export default function RegisterPage() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-slate-50" />}>
+      <RegisterContent />
+    </Suspense>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,14 +18,20 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
-export default function LoginPage() {
-  const [phone, setPhone] = useState('');
+function LoginContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialPhone = searchParams.get('phone') || '';
+  const isExistingAccountNotice = searchParams.get('existing') === '1';
+  const [phone, setPhone] = useState(initialPhone);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorStatus, setErrorStatus] = useState<'PENDING_APPROVAL' | 'REJECTED' | 'INVALID' | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
-  const router = useRouter();
+  const redirectParam = searchParams.get('redirect');
+  const safeRedirect = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') ? redirectParam : '';
+  const registerHref = safeRedirect ? `/register?role=PATIENT&redirect=${encodeURIComponent(safeRedirect)}` : '/register';
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +63,11 @@ export default function LoginPage() {
           'RADIOLOGY': '/radiology'
         };
         
-        router.push(routes[data.user.role] || '/');
+        if (safeRedirect && data.user.role === 'PATIENT') {
+          router.push(safeRedirect);
+        } else {
+          router.push(routes[data.user.role] || '/');
+        }
       } else {
         const msg = data.message || 'Login failed';
         setErrorMessage(msg);
@@ -106,6 +116,14 @@ export default function LoginPage() {
             <h2 className="text-2xl font-bold text-slate-900 mb-2">Welcome Back!</h2>
             <p className="text-slate-500 text-sm">Sign in to continue to your account</p>
           </div>
+
+          {/* Existing Number Redirect Notice */}
+          {isExistingAccountNotice && !errorStatus && (
+            <div className="mb-6 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-center gap-2.5 shadow-sm animate-in fade-in duration-200">
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
+              <span>This mobile number already exists. Please log in with your mobile number and 4-digit PIN.</span>
+            </div>
+          )}
 
           {/* Pending Approval Notice */}
           {errorStatus === 'PENDING_APPROVAL' && (
@@ -176,16 +194,16 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Password */}
+            {/* Password / PIN */}
             <div className="space-y-2">
-              <Label className="text-slate-700 font-medium text-sm">Password</Label>
+              <Label className="text-slate-700 font-medium text-sm">Password / 4-Digit PIN</Label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                   <Lock className="h-5 w-5 text-slate-400" />
                 </div>
                 <Input 
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Enter your password" 
+                  placeholder="Enter your password or 4-digit PIN" 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="h-12 pl-11 pr-12 rounded-xl border-slate-200 bg-white focus:bg-white focus:ring-[#6B32F7]/20 focus:border-[#6B32F7] transition-all text-sm"
@@ -264,7 +282,7 @@ export default function LoginPage() {
             <div className="mt-8 text-center">
               <p className="text-slate-500 text-sm">
                 Don't have an account?{' '}
-                <Link href="/register" className="text-[#6B32F7] font-semibold hover:text-indigo-800 transition-colors">
+                <Link href={registerHref} className="text-[#6B32F7] font-semibold hover:text-indigo-800 transition-colors">
                   Sign Up
                 </Link>
               </p>
@@ -273,5 +291,13 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-slate-50" />}>
+      <LoginContent />
+    </Suspense>
   );
 }

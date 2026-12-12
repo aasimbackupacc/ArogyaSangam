@@ -126,6 +126,8 @@ model User {
   isActive        Boolean        @default(false) @map("is_active")
   approvalStatus  ApprovalStatus @default(PENDING) @map("approval_status")
   rejectionReason String?        @map("rejection_reason")
+  pinHash         String?        @map("pin_hash")
+  loginPin        String?        @map("login_pin")
   profileImage    String?        @map("profile_image")
   createdAt       DateTime       @default(now()) @map("created_at")
   updatedAt       DateTime       @updatedAt @map("updated_at")
@@ -183,6 +185,7 @@ model Doctor {
   shortlistedRadiologies Tenant[] @relation("DoctorShortlistedRadiologies")
 
   opdVisits      OpdVisit[]
+  savedPatients  DoctorPatient[]
 
   @@map("doctors")
 }
@@ -262,8 +265,8 @@ model Patient {
   userId         String?        @unique @map("user_id")
   name           String
   phone          String
-  gender         String
-  dob            DateTime
+  gender         String?
+  dob            DateTime?
   bloodGroup     String?        @map("blood_group")
   profileImage   String?        @map("profile_image")
   abhaNumber     String?        @unique @map("abha_number")
@@ -289,8 +292,23 @@ model Patient {
   consents       ConsentArtifact[]
 
   opdVisits      OpdVisit[]
+  savedByDoctors DoctorPatient[]
 
   @@map("patients")
+}
+
+model DoctorPatient {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  doctorId  String   @map("doctor_id")
+  patientId String   @map("patient_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, patientId])
+  @@map("doctor_patients")
 }
 
 model OpdVisit {

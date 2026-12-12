@@ -1,6 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PdfService } from '../pdf/pdf.service';
+import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
 
 @Injectable()
 export class PatientService {
@@ -12,7 +14,7 @@ export class PatientService {
   private async getPatientByUserId(tenantId: string, userId: string) {
     const patient = await this.prisma.patient.findUnique({
       where: { userId },
-      include: { user: { select: { phone: true } } }
+      include: { user: { select: { phone: true, loginPin: true } } }
     });
     if (!patient) throw new NotFoundException('Patient profile not found');
     return patient;
@@ -20,6 +22,25 @@ export class PatientService {
 
   async getProfile(tenantId: string, userId: string) {
     return this.getPatientByUserId(tenantId, userId);
+  }
+
+  async resetPin(tenantId: string, userId: string, newPin?: string) {
+    const patient = await this.getPatientByUserId(tenantId, userId);
+    const trimmed = typeof newPin === 'string' ? newPin.trim() : '';
+
+    if (trimmed && !/^\d{4}$/.test(trimmed)) {
+      throw new BadRequestException('PIN must be exactly 4 digits');
+    }
+
+    const pin = trimmed || crypto.randomInt(1000, 10000).toString();
+    const pinHash = await bcrypt.hash(pin, 10);
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { pinHash, loginPin: pin },
+    });
+
+    return { loginPin: pin, patientId: patient.id };
   }
 
   async getAppointments(tenantId: string, userId: string) {
@@ -48,16 +69,60 @@ export class PatientService {
     const doctor = await this.prisma.doctor.findUnique({ where: { id: data.doctorId } });
     if (!doctor) throw new NotFoundException('Doctor not found');
 
-    return this.prisma.appointment.create({
-      data: {
-        tenantId: doctor.tenantId, // Store the appointment under the Doctor's hospital tenant
-        patientId: patient.id,
-        doctorId: data.doctorId,
-        date: new Date(data.date),
-        timeSlot: data.timeSlot,
-        reason: data.reason,
-        status: 'SCHEDULED',
-      },
+    return this.prisma.$transaction(async (prisma) => {
+      const appointment = await prisma.appointment.create({
+        data: {
+          tenantId: doctor.tenantId, // Store the appointment under the Doctor's hospital tenant
+          patientId: patient.id,
+          doctorId: data.doctorId,
+          date: new Date(data.date),
+          timeSlot: data.timeSlot,
+          reason: data.reason,
+          status: 'SCHEDULED',
+        },
+      });
+
+      await prisma.doctorPatient.upsert({
+        where: {
+          doctorId_patientId: {
+            doctorId: doctor.id,
+            patientId: patient.id,
+          },
+        },
+        update: {},
+        create: {
+          tenantId: doctor.tenantId,
+          doctorId: doctor.id,
+          patientId: patient.id,
+        },
+      });
+
+      return appointment;
+    });
+  }
+
+  async cancelAppointment(tenantId: string, userId: string, appointmentId: string) {
+    const patient = await this.getPatientByUserId(tenantId, userId);
+
+    const appointment = await this.prisma.appointment.findFirst({
+      where: { id: appointmentId, patientId: patient.id },
+    });
+
+    if (!appointment) {
+      throw new NotFoundException('Appointment not found');
+    }
+
+    if (appointment.status === 'COMPLETED') {
+      throw new BadRequestException('Cannot cancel a completed consultation.');
+    }
+
+    if (appointment.status === 'CANCELLED') {
+      return appointment;
+    }
+
+    return this.prisma.appointment.update({
+      where: { id: appointment.id },
+      data: { status: 'CANCELLED' },
     });
   }
 

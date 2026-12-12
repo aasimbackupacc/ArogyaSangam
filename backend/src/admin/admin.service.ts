@@ -1,6 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Role } from '@prisma/client';
+import { Role, ApprovalStatus } from '@prisma/client';
 
 @Injectable()
 export class AdminService {
@@ -118,7 +118,7 @@ export class AdminService {
   async getDoctors(tenantId: string) {
     return this.prisma.doctor.findMany({
       where: { tenantId },
-      include: { user: { select: { isActive: true, phone: true } } },
+      include: { user: { select: { isActive: true, approvalStatus: true, phone: true } } },
       orderBy: { createdAt: 'desc' }
     });
   }
@@ -130,7 +130,14 @@ export class AdminService {
 
     return this.prisma.$transaction(async (prisma) => {
       const user = await prisma.user.create({
-        data: { tenantId, phone: data.phone, role: Role.DOCTOR, isActive: true },
+        data: {
+          tenantId,
+          name: data.name,
+          phone: data.phone,
+          role: Role.DOCTOR,
+          isActive: true,
+          approvalStatus: ApprovalStatus.APPROVED,
+        },
       });
 
       return prisma.doctor.create({
@@ -171,7 +178,10 @@ export class AdminService {
 
     return this.prisma.user.update({
       where: { id: doctor.userId, tenantId },
-      data: { isActive },
+      data: {
+        isActive,
+        ...(isActive ? { approvalStatus: ApprovalStatus.APPROVED, rejectionReason: null } : {}),
+      },
     });
   }
 
@@ -190,7 +200,14 @@ export class AdminService {
 
     return this.prisma.$transaction(async (prisma) => {
       const user = await prisma.user.create({
-        data: { tenantId, phone: data.phone, role: Role.RECEPTIONIST, isActive: true },
+        data: {
+          tenantId,
+          name: data.name,
+          phone: data.phone,
+          role: Role.RECEPTIONIST,
+          isActive: true,
+          approvalStatus: ApprovalStatus.APPROVED,
+        },
       });
 
       return prisma.receptionist.create({

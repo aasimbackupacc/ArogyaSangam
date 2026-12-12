@@ -1,15 +1,39 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Outfit } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const inter = Inter({
+const inter = localFont({
+  src: [
+    {
+      path: "./fonts/inter-latin-wght-normal.woff2",
+      weight: "100 900",
+      style: "normal",
+    },
+    {
+      path: "./fonts/inter-latin-ext-wght-normal.woff2",
+      weight: "100 900",
+      style: "normal",
+    },
+  ],
   variable: "--font-sans",
-  subsets: ["latin"],
+  display: "swap",
 });
 
-const outfit = Outfit({
+const plusJakarta = localFont({
+  src: [
+    {
+      path: "./fonts/plus-jakarta-sans-latin-wght-normal.woff2",
+      weight: "200 800",
+      style: "normal",
+    },
+    {
+      path: "./fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2",
+      weight: "200 800",
+      style: "normal",
+    },
+  ],
   variable: "--font-heading",
-  subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -34,7 +58,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${outfit.variable} h-full antialiased overflow-x-hidden`}
+      className={`${inter.variable} ${plusJakarta.variable} h-full antialiased overflow-x-hidden`}
       suppressHydrationWarning
     >
       <body className="min-h-dvh flex flex-col font-sans bg-background text-foreground overflow-x-hidden selection:bg-indigo-100 selection:text-indigo-900">

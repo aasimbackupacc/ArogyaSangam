@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
+import { Role, SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
 
 @Injectable()
 export class SuperadminService {
@@ -41,7 +41,7 @@ export class SuperadminService {
     const totalPatients = tenants.reduce((acc, t) => acc + t._count.patients, 0);
     const activeSubscriptions = tenants.filter(t => t.subscriptionStatus === 'ACTIVE').length;
     const pendingApprovalsCount = await this.prisma.user.count({
-      where: { approvalStatus: 'PENDING' }
+      where: { approvalStatus: 'PENDING', role: Role.ADMIN }
     });
 
     // Calculate mock revenue based on plan
@@ -148,6 +148,7 @@ export class SuperadminService {
     return this.prisma.user.findMany({
       where: {
         approvalStatus: 'PENDING',
+        role: Role.ADMIN,
       },
       select: {
         id: true,
@@ -174,6 +175,9 @@ export class SuperadminService {
   async approveUser(id: string) {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) throw new NotFoundException('User not found');
+    if (user.role !== Role.ADMIN) {
+      throw new BadRequestException('Super Admin only approves Hospital Admin registrations.');
+    }
 
     const updated = await this.prisma.user.update({
       where: { id },
@@ -201,6 +205,9 @@ export class SuperadminService {
   async rejectUser(id: string, reason?: string) {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) throw new NotFoundException('User not found');
+    if (user.role !== Role.ADMIN) {
+      throw new BadRequestException('Super Admin only handles Hospital Admin registration approvals.');
+    }
 
     const updated = await this.prisma.user.update({
       where: { id },

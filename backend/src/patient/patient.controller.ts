@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, UseGuards, Param, Res } from '@nestjs/common';
+import { Controller, Get, Post, Put, Body, UseGuards, Param, Res } from '@nestjs/common';
 import { PatientService } from './patient.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -18,6 +18,14 @@ export class PatientController {
     return this.patientService.getProfile(user.tenantId, user.id);
   }
 
+  @Put('pin')
+  resetPin(
+    @CurrentUser() user: any,
+    @Body() body?: { newPin?: string }
+  ) {
+    return this.patientService.resetPin(user.tenantId, user.id, body?.newPin);
+  }
+
   @Get('appointments')
   getAppointments(@CurrentUser() user: any) {
     return this.patientService.getAppointments(user.tenantId, user.id);
@@ -34,6 +42,14 @@ export class PatientController {
     @Body() body: any
   ) {
     return this.patientService.bookAppointment(user.tenantId, user.id, body);
+  }
+
+  @Put('appointments/:id/cancel')
+  cancelAppointment(
+    @CurrentUser() user: any,
+    @Param('id') id: string
+  ) {
+    return this.patientService.cancelAppointment(user.tenantId, user.id, id);
   }
 
   @Get('prescriptions')

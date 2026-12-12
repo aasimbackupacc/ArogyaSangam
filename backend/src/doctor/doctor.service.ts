@@ -1,7 +1,9 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PdfService } from '../pdf/pdf.service';
 import { Role, ApprovalStatus } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
 
 @Injectable()
 export class DoctorService {
@@ -40,73 +42,196 @@ export class DoctorService {
       where: {
         OR: [
           { tenantId },
+          { savedByDoctors: { some: { doctorId: doctor.id } } },
           { opdVisits: { some: { doctorId: doctor.id } } },
           { appointments: { some: { doctorId: doctor.id } } },
           { bedAllocations: { some: { doctorId: doctor.id } } }
         ]
       },
-      include: { user: { select: { phone: true } } },
+      include: {
+        user: { select: { id: true, phone: true, loginPin: true, isActive: true, createdAt: true } },
+        appointments: {
+          where: { doctorId: doctor.id },
+          orderBy: { date: 'desc' },
+          take: 5,
+          include: {
+            vitals: true,
+            prescription: {
+              select: {
+                id: true,
+                prescriptionNumber: true,
+                diagnosisNotes: true,
+                medicines: { select: { id: true, medicineName: true } },
+                tests: { select: { id: true, testName: true } },
+              },
+            },
+          },
+        },
+        opdVisits: {
+          where: { doctorId: doctor.id },
+          orderBy: { visitDate: 'desc' },
+          take: 5,
+        },
+        bedAllocations: {
+          where: { doctorId: doctor.id },
+          orderBy: { admittedAt: 'desc' },
+          take: 3,
+          include: {
+            bed: {
+              include: {
+                room: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            appointments: true,
+            prescriptions: true,
+            opdVisits: true,
+            bedAllocations: true,
+            bills: true,
+          },
+        },
+      },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async getOpdPatients(tenantId: string, userId: string, date?: string) {
-    const doctor = await this.getDoctorByUserId(tenantId, userId);
-    
-    let dateFilter = {};
-    if (date) {
-      const startOfDay = new Date(date);
-      startOfDay.setHours(0, 0, 0, 0);
-      const endOfDay = new Date(date);
-      endOfDay.setHours(23, 59, 59, 999);
-      
-      dateFilter = {
-        visitDate: {
-          gte: startOfDay,
-          lte: endOfDay
-        }
+  private parseDateRange(date?: string) {
+    if (!date) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      const [year, month, day] = date.split('-').map(Number);
+      return {
+        startOfDay: new Date(year, month - 1, day, 0, 0, 0, 0),
+        endOfDay: new Date(year, month - 1, day, 23, 59, 59, 999),
       };
     }
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return null;
+    const startOfDay = new Date(parsed);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(parsed);
+    endOfDay.setHours(23, 59, 59, 999);
+    return { startOfDay, endOfDay };
+  }
 
-    const visits = await this.prisma.opdVisit.findMany({
-      where: {
-        tenantId,
-        doctorId: doctor.id,
-        ...dateFilter
-      },
-      include: {
-        patient: true
-      },
-      orderBy: { visitDate: 'desc' },
-    });
-    
-    // Extract unique patients from the visits
-    const patientsMap = new Map();
-    visits.forEach(v => {
-      if (!patientsMap.has(v.patientId)) {
-        patientsMap.set(v.patientId, v.patient);
+  async getOpdPatients(tenantId: string, userId: string, date?: string) {
+    const doctor = await this.getDoctorByUserId(tenantId, userId);
+    const dateRange = this.parseDateRange(date);
+
+    const [appointments, visits] = await Promise.all([
+      this.prisma.appointment.findMany({
+        where: {
+          tenantId,
+          doctorId: doctor.id,
+          status: { not: 'CANCELLED' },
+          ...(dateRange ? { date: { gte: dateRange.startOfDay, lte: dateRange.endOfDay } } : {}),
+        },
+        include: {
+          patient: true,
+        },
+        orderBy: { date: 'asc' },
+      }),
+      this.prisma.opdVisit.findMany({
+        where: {
+          tenantId,
+          doctorId: doctor.id,
+          ...(dateRange ? { visitDate: { gte: dateRange.startOfDay, lte: dateRange.endOfDay } } : {}),
+        },
+        include: {
+          patient: true,
+        },
+        orderBy: { visitDate: 'desc' },
+      }),
+    ]);
+
+    const patientsMap = new Map<string, any>();
+
+    appointments.forEach((appt) => {
+      const isWalkinReason = /walk-?in/i.test(appt.reason || '');
+      const opdType = isWalkinReason ? 'WALK_IN' : 'APPOINTMENT';
+      const existing = patientsMap.get(appt.patientId);
+
+      // Prefer scheduled/booked APPOINTMENT details over a secondary walk-in entry on the same day
+      if (!existing || (existing.opdType === 'WALK_IN' && opdType === 'APPOINTMENT')) {
+        patientsMap.set(appt.patientId, {
+          ...appt.patient,
+          opdType,
+          appointmentId: appt.id,
+          appointmentStatus: appt.status,
+          timeSlot: appt.timeSlot || null,
+          reason: appt.reason || null,
+          visitDate: appt.date,
+        });
       }
     });
-    
+
+    visits.forEach((v) => {
+      if (!patientsMap.has(v.patientId)) {
+        patientsMap.set(v.patientId, {
+          ...v.patient,
+          opdType: 'WALK_IN',
+          appointmentId: null,
+          appointmentStatus: null,
+          timeSlot: null,
+          reason: 'Walk-in OPD Visit',
+          visitDate: v.visitDate,
+        });
+      }
+    });
+
     return Array.from(patientsMap.values());
   }
 
-  async addOpdPatient(tenantId: string, userId: string, patientId: string) {
+  async addOpdPatient(tenantId: string, userId: string, patientId: string, date?: string) {
     const doctor = await this.getDoctorByUserId(tenantId, userId);
     
     const patient = await this.prisma.patient.findFirst({
-      where: { id: patientId, tenantId }
+      where: {
+        id: patientId,
+        OR: [
+          { tenantId },
+          { savedByDoctors: { some: { doctorId: doctor.id } } },
+          { appointments: { some: { doctorId: doctor.id } } },
+        ],
+      }
     });
     
     if (!patient) {
       throw new NotFoundException('Patient not found');
     }
 
+    await this.prisma.doctorPatient.upsert({
+      where: {
+        doctorId_patientId: {
+          doctorId: doctor.id,
+          patientId,
+        },
+      },
+      update: {},
+      create: {
+        tenantId,
+        doctorId: doctor.id,
+        patientId,
+      },
+    });
+
+    let visitDate = new Date();
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      const todayStr = new Date().toLocaleDateString('en-CA');
+      if (date !== todayStr) {
+        const [year, month, day] = date.split('-').map(Number);
+        visitDate = new Date(year, month - 1, day, 12, 0, 0, 0);
+      }
+    }
+
     await this.prisma.opdVisit.create({
       data: {
         tenantId,
         doctorId: doctor.id,
-        patientId
+        patientId,
+        visitDate,
       }
     });
     
@@ -118,10 +243,14 @@ export class DoctorService {
     
     return this.prisma.patient.findMany({
       where: {
-        tenantId,
         phone: {
           contains: phone,
-        }
+        },
+        OR: [
+          { tenantId },
+          { savedByDoctors: { some: { tenantId } } },
+          { appointments: { some: { tenantId } } },
+        ],
       },
       take: 20,
     });
@@ -129,6 +258,7 @@ export class DoctorService {
 
   async createPatient(
     tenantId: string,
+    doctorUserId: string,
     data: {
       name: string;
       phone: string;
@@ -148,42 +278,115 @@ export class DoctorService {
     const cleanPhone = data.phone?.trim();
     if (!cleanPhone) throw new BadRequestException('Phone number is required');
 
-    // Reuse existing patient record in the same tenant for returning walk-ins
-    const existingPatient = await this.prisma.patient.findFirst({
-      where: { tenantId, phone: cleanPhone },
-    });
-    if (existingPatient) {
-      return existingPatient;
-    }
-
-    const rawDob = data.dob || data.dateOfBirth;
-    const parsedDob = rawDob ? new Date(rawDob) : new Date('1995-01-01');
-    const dob = Number.isNaN(parsedDob.getTime()) ? new Date('1995-01-01') : parsedDob;
-    const gender = data.gender || 'OTHER';
-    const addressLine1 = data.addressLine1?.trim() || data.address?.trim() || null;
+    const doctor = await this.getDoctorByUserId(tenantId, doctorUserId);
 
     const existingUser = await this.prisma.user.findUnique({ where: { phone: cleanPhone } });
+    if (existingUser && existingUser.role !== Role.PATIENT) {
+      throw new ConflictException('This mobile number is already registered with a non-patient account');
+    }
 
-    return this.prisma.$transaction(async (prisma) => {
-      let userId: string | undefined;
-      if (!existingUser) {
-        const user = await prisma.user.create({
-          data: {
-            tenantId,
-            name: cleanName,
-            phone: cleanPhone,
-            role: Role.PATIENT,
-            isActive: true,
-            approvalStatus: ApprovalStatus.APPROVED,
-          },
+    const existingPatient = await this.prisma.patient.findFirst({
+      where: existingUser
+        ? { OR: [{ userId: existingUser.id }, { phone: cleanPhone }] }
+        : { phone: cleanPhone },
+      include: {
+        user: { select: { id: true, phone: true, loginPin: true, isActive: true, createdAt: true } },
+      },
+    });
+
+    const rawDob = data.dob || data.dateOfBirth;
+    const parsedDob = rawDob ? new Date(rawDob) : null;
+    const dob = parsedDob && !Number.isNaN(parsedDob.getTime()) ? parsedDob : null;
+    const gender = data.gender || null;
+    const addressLine1 = data.addressLine1?.trim() || data.address?.trim() || null;
+
+    if (existingPatient) {
+      let patientUser = existingPatient.user;
+
+      if (!existingPatient.userId) {
+        const generatedPin = crypto.randomInt(1000, 10000).toString();
+        const generatedPinHash = await bcrypt.hash(generatedPin, 10);
+
+        const linkedUser = existingUser
+          ? await this.prisma.user.update({
+              where: { id: existingUser.id },
+              data: existingUser.pinHash
+                ? { isActive: true, approvalStatus: ApprovalStatus.APPROVED }
+                : { pinHash: generatedPinHash, loginPin: generatedPin, isActive: true, approvalStatus: ApprovalStatus.APPROVED },
+              select: { id: true, phone: true, loginPin: true, isActive: true, createdAt: true },
+            })
+          : await this.prisma.user.create({
+              data: {
+                tenantId: existingPatient.tenantId,
+                name: cleanName,
+                phone: cleanPhone,
+                role: Role.PATIENT,
+                isActive: true,
+                approvalStatus: ApprovalStatus.APPROVED,
+                pinHash: generatedPinHash,
+                loginPin: generatedPin,
+              },
+              select: { id: true, phone: true, loginPin: true, isActive: true, createdAt: true },
+            });
+
+        await this.prisma.patient.update({
+          where: { id: existingPatient.id },
+          data: { userId: linkedUser.id },
         });
-        userId = user.id;
+        patientUser = linkedUser;
       }
 
-      return prisma.patient.create({
+      await this.prisma.doctorPatient.upsert({
+        where: {
+          doctorId_patientId: {
+            doctorId: doctor.id,
+            patientId: existingPatient.id,
+          },
+        },
+        update: {},
+        create: {
+          tenantId,
+          doctorId: doctor.id,
+          patientId: existingPatient.id,
+        },
+      });
+
+      return {
+        ...existingPatient,
+        userId: patientUser?.id || existingPatient.userId,
+        user: patientUser,
+        pin: patientUser?.loginPin || null,
+      };
+    }
+
+    const generatedPin = crypto.randomInt(1000, 10000).toString();
+    const generatedPinHash = await bcrypt.hash(generatedPin, 10);
+
+    return this.prisma.$transaction(async (prisma) => {
+      const user = existingUser
+        ? await prisma.user.update({
+            where: { id: existingUser.id },
+            data: existingUser.pinHash
+              ? { isActive: true, approvalStatus: ApprovalStatus.APPROVED }
+              : { pinHash: generatedPinHash, loginPin: generatedPin, isActive: true, approvalStatus: ApprovalStatus.APPROVED },
+          })
+        : await prisma.user.create({
+            data: {
+              tenantId,
+              name: cleanName,
+              phone: cleanPhone,
+              role: Role.PATIENT,
+              isActive: true,
+              approvalStatus: ApprovalStatus.APPROVED,
+              pinHash: generatedPinHash,
+              loginPin: generatedPin,
+            },
+          });
+
+      const createdPatient = await prisma.patient.create({
         data: {
           tenantId,
-          ...(userId ? { userId } : {}),
+          userId: user.id,
           name: cleanName,
           phone: cleanPhone,
           dob,
@@ -193,7 +396,30 @@ export class DoctorService {
           state: data.state?.trim() || null,
           bloodGroup: data.bloodGroup || null,
         },
+        include: {
+          user: { select: { id: true, phone: true, loginPin: true, isActive: true, createdAt: true } },
+        },
       });
+
+      await prisma.doctorPatient.upsert({
+        where: {
+          doctorId_patientId: {
+            doctorId: doctor.id,
+            patientId: createdPatient.id,
+          },
+        },
+        update: {},
+        create: {
+          tenantId,
+          doctorId: doctor.id,
+          patientId: createdPatient.id,
+        },
+      });
+
+      return {
+        ...createdPatient,
+        pin: createdPatient.user?.loginPin || generatedPin,
+      };
     });
   }
 
@@ -290,6 +516,21 @@ export class DoctorService {
       });
     }
     
+    await this.prisma.doctorPatient.upsert({
+      where: {
+        doctorId_patientId: {
+          doctorId: doctor.id,
+          patientId,
+        },
+      },
+      update: {},
+      create: {
+        tenantId,
+        doctorId: doctor.id,
+        patientId,
+      },
+    });
+
     return appointment;
   }
 

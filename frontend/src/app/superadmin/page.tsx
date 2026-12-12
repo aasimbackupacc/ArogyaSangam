@@ -932,7 +932,7 @@ export default function SuperAdminDashboard() {
                           {format(new Date(u.createdAt), 'MMM dd, yyyy')}
                         </TableCell>
                         <TableCell className="text-right pr-6 whitespace-nowrap">
-                          {u.approvalStatus === 'PENDING' ? (
+                          {u.approvalStatus === 'PENDING' && u.role === 'ADMIN' ? (
                             <div className="flex items-center justify-end gap-1.5">
                               <Button
                                 size="sm"
@@ -985,7 +985,7 @@ export default function SuperAdminDashboard() {
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-1">
-                  Review new registrations. Once accepted, applicants will receive login access immediately.
+                  Review new Hospital Admin registrations. Once accepted, hospitals will receive login access immediately.
                 </p>
               </div>
             </CardHeader>

@@ -93,6 +93,8 @@ export default function DoctorAppointmentsPage() {
   }, [selectedDate]);
 
   const filtered = appointments.filter(a => {
+    if (a.status === 'CANCELLED') return false;
+
     const matchesSearch = 
       a.patient?.name?.toLowerCase().includes(search.toLowerCase()) ||
       a.patient?.phone?.includes(search) ||

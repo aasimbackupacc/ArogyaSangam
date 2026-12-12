@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { 
   Calendar as CalendarIcon, 
   Clock, 
@@ -17,7 +18,8 @@ import {
   Plus,
   Calendar,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  XCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -41,10 +43,36 @@ interface Appointment {
 export default function PatientAppointmentsPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cancelTarget, setCancelTarget] = useState<Appointment | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchAppointments();
   }, []);
+
+  const handleCancelAppointment = async () => {
+    if (!cancelTarget) return;
+    setCancellingId(cancelTarget.id);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/patient/appointments/${cancelTarget.id}/cancel`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        toast.success('Appointment cancelled successfully.');
+        setCancelTarget(null);
+        fetchAppointments();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.message || 'Failed to cancel appointment');
+      }
+    } catch {
+      toast.error('Network error while cancelling appointment');
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   const fetchAppointments = async () => {
     const token = localStorage.getItem('token');
@@ -180,17 +208,29 @@ export default function PatientAppointmentsPage() {
               </div>
             </div>
 
-            {/* Prescription Download Button */}
-            {appointment.prescription && (
-              <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex justify-end">
-                <Button 
-                  size="sm"
-                  variant="outline"
-                  onClick={() => downloadPrescription(appointment.prescription!.id, appointment.prescription!.prescriptionNumber)}
-                  className="h-8 text-xs rounded-xl border-slate-200 dark:border-slate-800 text-emerald-600 dark:text-emerald-400 font-semibold hover:bg-emerald-50 dark:hover:bg-slate-800"
-                >
-                  <Download className="w-3.5 h-3.5 mr-1" /> Download Rx PDF
-                </Button>
+            {/* Action Buttons */}
+            {(appointment.prescription || (isUpcoming && appointment.status !== 'CANCELLED' && appointment.status !== 'COMPLETED')) && (
+              <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap justify-end gap-2">
+                {isUpcoming && appointment.status !== 'CANCELLED' && appointment.status !== 'COMPLETED' && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setCancelTarget(appointment)}
+                    className="h-8 text-xs rounded-xl border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                  >
+                    <XCircle className="w-3.5 h-3.5 mr-1" /> Cancel Appointment
+                  </Button>
+                )}
+                {appointment.prescription && (
+                  <Button 
+                    size="sm"
+                    variant="outline"
+                    onClick={() => downloadPrescription(appointment.prescription!.id, appointment.prescription!.prescriptionNumber)}
+                    className="h-8 text-xs rounded-xl border-slate-200 dark:border-slate-800 text-emerald-600 dark:text-emerald-400 font-semibold hover:bg-emerald-50 dark:hover:bg-slate-800"
+                  >
+                    <Download className="w-3.5 h-3.5 mr-1" /> Download Rx PDF
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -226,7 +266,7 @@ export default function PatientAppointmentsPage() {
           </p>
         </div>
 
-        <Link href="/doctors">
+        <Link href="/patient/book">
           <Button className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-10 px-4 rounded-xl shadow-sm shadow-emerald-600/20 flex items-center gap-1.5">
             <Plus className="w-4 h-4" /> Book New Visit
           </Button>
@@ -249,7 +289,7 @@ export default function PatientAppointmentsPage() {
               <CalendarIcon className="w-10 h-10 mx-auto mb-2 text-slate-400 opacity-30" />
               <h3 className="text-sm font-bold text-slate-800 dark:text-white">No Upcoming Consultations</h3>
               <p className="text-xs text-slate-400 mt-1">You don't have any appointments scheduled for future dates.</p>
-              <Link href="/doctors">
+              <Link href="/patient/book">
                 <Button className="mt-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl h-9 px-4">
                   <Plus className="w-3.5 h-3.5 mr-1" /> Book Specialist Visit
                 </Button>
@@ -280,6 +320,51 @@ export default function PatientAppointmentsPage() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Cancel Confirmation Dialog */}
+      <Dialog open={!!cancelTarget} onOpenChange={(open) => { if (!open && !cancellingId) setCancelTarget(null); }}>
+        <DialogContent className="sm:max-w-md rounded-2xl bg-white dark:bg-[#0b1121] border-slate-200 dark:border-slate-800">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <XCircle className="w-5 h-5 text-rose-600" />
+              Cancel Appointment
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
+              Are you sure you want to cancel your appointment with{' '}
+              <span className="font-bold text-slate-800 dark:text-slate-200">
+                Dr. {cancelTarget?.doctor?.name || 'Physician'}
+              </span>
+              {cancelTarget?.date ? ` on ${new Date(cancelTarget.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}` : ''}
+              {cancelTarget?.timeSlot ? ` at ${cancelTarget.timeSlot}` : ''}?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!!cancellingId}
+              onClick={() => setCancelTarget(null)}
+              className="rounded-xl text-xs h-9"
+            >
+              Keep Appointment
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!!cancellingId}
+              onClick={handleCancelAppointment}
+              className="bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs h-9"
+            >
+              {cancellingId ? (
+                <><Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> Cancelling…</>
+              ) : (
+                'Yes, Cancel Appointment'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

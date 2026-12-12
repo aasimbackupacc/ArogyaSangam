@@ -27,7 +27,7 @@ export class DoctorController {
     @CurrentUser() user: any,
     @Body() body: any
   ) {
-    return this.doctorService.createPatient(user.tenantId, body);
+    return this.doctorService.createPatient(user.tenantId, user.id, body);
   }
 
   @Get('opd-patients')
@@ -36,8 +36,12 @@ export class DoctorController {
   }
 
   @Post('opd-patients/:patientId/add')
-  addOpdPatient(@CurrentUser() user: any, @Param('patientId') patientId: string) {
-    return this.doctorService.addOpdPatient(user.tenantId, user.id, patientId);
+  addOpdPatient(
+    @CurrentUser() user: any,
+    @Param('patientId') patientId: string,
+    @Body() body?: { date?: string }
+  ) {
+    return this.doctorService.addOpdPatient(user.tenantId, user.id, patientId, body?.date);
   }
 
   @Get('patients/search')

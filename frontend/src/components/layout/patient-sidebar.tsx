@@ -76,7 +76,7 @@ export function PatientSidebar({ onClose }: { onClose?: () => void }) {
       {/* Book Appointment CTA */}
       <div className="px-4 pt-5 pb-2">
         <Link 
-          href="/doctors"
+          href="/patient/book"
           onClick={() => onClose && onClose()}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 py-3 font-bold text-xs uppercase tracking-wider shadow-lg shadow-emerald-950/40 transition-all hover:scale-[1.02] active:scale-[0.98]"
         >

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { 
-  Phone, Calendar, User, Droplets, Mail, MapPin, Shield, CheckCircle2, ChevronRight, Camera, LogOut, Loader2, ArrowLeft, Edit3, HeartPulse
+  Phone, Calendar, User, Droplets, Mail, MapPin, Shield, CheckCircle2, ChevronRight, Camera, LogOut, Loader2, ArrowLeft, Edit3, HeartPulse, KeyRound, Copy, RefreshCw
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -13,6 +13,10 @@ export default function PatientProfileView() {
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<any>(null);
   const [age, setAge] = useState<number | null>(null);
+  const [loginPin, setLoginPin] = useState<string | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [newPin, setNewPin] = useState('');
+  const [resettingPin, setResettingPin] = useState(false);
 
   useEffect(() => {
     fetchProfile();
@@ -21,9 +25,18 @@ export default function PatientProfileView() {
   const fetchProfile = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/auth/profile', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const [res, ptRes] = await Promise.all([
+        fetch('/api/auth/profile', {
+          headers: { Authorization: `Bearer ${token}` }
+        }),
+        fetch('/api/patient/profile', {
+          headers: { Authorization: `Bearer ${token}` }
+        }),
+      ]);
+      if (ptRes.ok) {
+        const ptData = await ptRes.json();
+        setLoginPin(ptData?.user?.loginPin ?? null);
+      }
       if (res.ok) {
         const data = await res.json();
         setProfile(data);
@@ -54,6 +67,42 @@ export default function PatientProfileView() {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     router.push('/login');
+  };
+
+  const handleResetPin = async (autoGenerate = false) => {
+    const cleanPin = newPin.replace(/\D/g, '').slice(0, 4);
+    if (!autoGenerate && !/^\d{4}$/.test(cleanPin)) {
+      toast.error('Please enter a valid 4-digit PIN');
+      return;
+    }
+
+    setResettingPin(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/patient/pin', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(autoGenerate ? {} : { newPin: cleanPin }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setLoginPin(data.loginPin);
+        setNewPin('');
+        setResetOpen(false);
+        toast.success(`Login PIN updated to ${data.loginPin}`);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.message || 'Failed to update PIN');
+      }
+    } catch {
+      toast.error('Network error updating PIN');
+    } finally {
+      setResettingPin(false);
+    }
   };
 
   const getInitials = () => {
@@ -206,7 +255,98 @@ export default function PatientProfileView() {
 
       {/* Main Content Area */}
       <div className="mt-6 px-4 max-w-lg mx-auto space-y-4">
-        
+
+        {/* Login PIN & Security Card (Patient Only) */}
+        <div className="bg-white dark:bg-[#0b1121] rounded-2xl sm:rounded-3xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 transition-colors">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center justify-center shrink-0">
+                <KeyRound className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  Your 4-Digit Login PIN
+                </div>
+                {loginPin ? (
+                  <div className="text-xl font-black font-mono tracking-[0.25em] text-slate-900 dark:text-white mt-0.5">
+                    {loginPin}
+                  </div>
+                ) : (
+                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                    Not set yet — reset below to create one
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {loginPin ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(loginPin);
+                    toast.success('Your login PIN is copied!');
+                  }}
+                  className="h-8 rounded-xl border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                >
+                  <Copy className="w-3.5 h-3.5 mr-1" /> Copy
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setResetOpen((prev) => !prev)}
+                className="h-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+              >
+                <RefreshCw className="w-3.5 h-3.5 mr-1" /> {resetOpen ? 'Close' : 'Reset PIN'}
+              </Button>
+            </div>
+          </div>
+
+          {resetOpen && (
+            <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Only you can change your login PIN. Enter a new 4-digit PIN or generate one automatically.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={newPin}
+                  onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="Enter 4-digit PIN (e.g. 4829)"
+                  className="flex-1 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 text-sm font-mono tracking-widest text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={resettingPin || newPin.length !== 4}
+                    onClick={() => handleResetPin(false)}
+                    className="h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                  >
+                    {resettingPin ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : null}
+                    Save PIN
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={resettingPin}
+                    onClick={() => handleResetPin(true)}
+                    className="h-9 rounded-xl border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 text-xs font-semibold"
+                  >
+                    Auto-Generate
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* My Information List */}
         <div className="bg-white dark:bg-[#0b1121] rounded-2xl sm:rounded-3xl py-4 shadow-sm border border-slate-200 dark:border-slate-800 transition-colors">
           <div className="flex items-center justify-between px-5 mb-2 pb-3 border-b border-slate-100 dark:border-slate-800/80">

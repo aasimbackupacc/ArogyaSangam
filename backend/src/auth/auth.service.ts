@@ -1,8 +1,10 @@
-import { Injectable, UnauthorizedException, NotFoundException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import { Role } from '@prisma/client';
 import { getIndiaPincode } from 'india-pincode';
+import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
 
 let indiaPincodeInstance: any = null;
 
@@ -21,30 +23,41 @@ export class AuthService {
   ) {}
 
   async login(phone: string, otp: string) {
-    if (otp !== '123456') {
-      throw new UnauthorizedException('Invalid OTP');
-    }
-
-    const user = await this.prisma.user.findUnique({ where: { phone } });
+    const cleanPhone = phone?.trim();
+    const user = await this.prisma.user.findUnique({ where: { phone: cleanPhone } });
     
     if (!user) {
       throw new UnauthorizedException('Phone number not registered. Please sign up first.');
     }
 
     if (user.approvalStatus === 'PENDING') {
+      if (user.role === Role.DOCTOR) {
+        throw new UnauthorizedException('Your registration is pending approval by your Hospital Admin. Please wait for approval before logging in.');
+      }
       throw new UnauthorizedException('Your registration is pending approval by Super Admin. Please wait for approval before logging in.');
     }
 
     if (user.approvalStatus === 'REJECTED') {
       throw new UnauthorizedException(
-        user.rejectionReason 
-          ? `Your registration was rejected by Super Admin: ${user.rejectionReason}` 
-          : 'Your registration was rejected by Super Admin. Please contact support.'
+        user.rejectionReason
+          ? `Your registration was rejected: ${user.rejectionReason}`
+          : user.role === Role.DOCTOR
+            ? 'Your registration was rejected by your Hospital Admin. Please contact your clinic.'
+            : 'Your registration was rejected by Super Admin. Please contact support.'
       );
     }
 
     if (!user.isActive) {
       throw new UnauthorizedException('Account disabled. Please contact Super Admin.');
+    }
+
+    if (user.pinHash) {
+      const isPinValid = await bcrypt.compare(otp || '', user.pinHash);
+      if (!isPinValid) {
+        throw new UnauthorizedException('Invalid 4-digit PIN');
+      }
+    } else if (otp !== '123456') {
+      throw new UnauthorizedException('Invalid OTP');
     }
 
     const payload = { sub: user.id, phone: user.phone, role: user.role, tenantId: user.tenantId };
@@ -128,7 +141,7 @@ export class AuthService {
           phone: data.phone,
           name: data.name,
           role: Role.DOCTOR,
-          isActive: false, // Pending Super Admin Approval
+          isActive: false, // Pending Hospital Admin Approval
           approvalStatus: 'PENDING',
         }
       });
@@ -147,18 +160,30 @@ export class AuthService {
         }
       });
 
-      return { message: 'Doctor registration submitted successfully! Your account is waiting for approval from the Super Admin. You can log in once approved.' };
+      return { message: 'Doctor registration submitted successfully! Please wait for Hospital Admin approval to log in.' };
     });
   }
 
   async registerPatient(data: {
     name: string;
     phone: string;
-    dob: string;
-    gender: string;
+    dob?: string;
+    gender?: string;
   }) {
-    const existingUser = await this.prisma.user.findUnique({ where: { phone: data.phone } });
-    if (existingUser) throw new UnauthorizedException('Phone number is already registered.');
+    const cleanName = data.name?.trim();
+    const cleanPhone = data.phone?.trim();
+    if (!cleanName) throw new BadRequestException('Full name is required.');
+    if (!cleanPhone) throw new BadRequestException('Mobile number is required.');
+
+    const existingUser = await this.prisma.user.findUnique({ where: { phone: cleanPhone } });
+    const existingPatient = await this.prisma.patient.findFirst({ where: { phone: cleanPhone } });
+    if (existingUser || existingPatient) {
+      throw new ConflictException('Mobile number already exists. Please log in with your mobile number and 4-digit PIN.');
+    }
+
+    // Generate a random 4-digit login PIN unique per patient signup
+    const pin = crypto.randomInt(1000, 10000).toString();
+    const pinHash = await bcrypt.hash(pin, 10);
 
     // Ensure a global tenant exists for patients
     let globalTenant = await this.prisma.tenant.findFirst({
@@ -178,11 +203,13 @@ export class AuthService {
       const user = await prisma.user.create({
         data: {
           tenantId: globalTenant.id,
-          phone: data.phone,
-          name: data.name,
+          phone: cleanPhone,
+          name: cleanName,
           role: Role.PATIENT,
-          isActive: false, // Pending Super Admin approval
-          approvalStatus: 'PENDING',
+          isActive: true,
+          approvalStatus: 'APPROVED',
+          pinHash,
+          loginPin: pin,
         }
       });
 
@@ -190,14 +217,19 @@ export class AuthService {
         data: {
           tenantId: globalTenant.id,
           userId: user.id,
-          name: data.name,
-          phone: data.phone,
-          dob: new Date(data.dob),
-          gender: data.gender,
+          name: cleanName,
+          phone: cleanPhone,
+          dob: data.dob ? new Date(data.dob) : null,
+          gender: data.gender || null,
         }
       });
 
-      return { message: 'Patient registration submitted successfully! Your account is waiting for approval from the Super Admin. You can log in once approved.' };
+      return {
+        message: 'Patient registered successfully! Use your mobile number and generated 4-digit PIN to log in.',
+        pin,
+        phone: cleanPhone,
+        name: cleanName,
+      };
     });
   }
 
@@ -223,15 +255,15 @@ export class AuthService {
         }
       });
 
-      // 2. Create User (Pending Super Admin approval)
+      // 2. Create User (Auto-approved; only Hospital Admin requires Super Admin approval)
       const user = await prisma.user.create({
         data: {
           tenantId: tenant.id,
           phone: data.phone,
           name: data.name,
           role: Role.PHARMACY,
-          isActive: false,
-          approvalStatus: 'PENDING',
+          isActive: true,
+          approvalStatus: 'APPROVED',
         }
       });
 
@@ -248,7 +280,7 @@ export class AuthService {
         }
       });
 
-      return { message: 'Pharmacy registration submitted successfully! Your account is waiting for approval from the Super Admin. You can log in once approved.' };
+      return { message: 'Pharmacy registered successfully. You can now log in.' };
     });
   }
 
@@ -274,15 +306,15 @@ export class AuthService {
         }
       });
 
-      // 2. Create User (Pending Super Admin approval)
+      // 2. Create User (Auto-approved; only Hospital Admin requires Super Admin approval)
       const user = await prisma.user.create({
         data: {
           tenantId: tenant.id,
           phone: data.phone,
           name: data.name,
           role: Role.LABORATORY,
-          isActive: false,
-          approvalStatus: 'PENDING',
+          isActive: true,
+          approvalStatus: 'APPROVED',
         }
       });
 
@@ -299,7 +331,7 @@ export class AuthService {
         }
       });
 
-      return { message: 'Laboratory registration submitted successfully! Your account is waiting for approval from the Super Admin. You can log in once approved.' };
+      return { message: 'Laboratory registered successfully. You can now log in.' };
     });
   }
 
@@ -325,15 +357,15 @@ export class AuthService {
         }
       });
 
-      // 2. Create User (Pending Super Admin approval)
+      // 2. Create User (Auto-approved; only Hospital Admin requires Super Admin approval)
       const user = await prisma.user.create({
         data: {
           tenantId: tenant.id,
           phone: data.phone,
           name: data.name,
           role: Role.RADIOLOGY,
-          isActive: false,
-          approvalStatus: 'PENDING',
+          isActive: true,
+          approvalStatus: 'APPROVED',
         }
       });
 
@@ -350,7 +382,7 @@ export class AuthService {
         }
       });
 
-      return { message: 'Radiology center registration submitted successfully! Your account is waiting for approval from the Super Admin. You can log in once approved.' };
+      return { message: 'Radiology center registered successfully. You can now log in.' };
     });
   }
 
